@@ -22,6 +22,10 @@ A self-hosted Flutter client for managing a single MikroTik network.
 - Router profiles remain explicitly **Not tested** until a real RouterOS API handshake is implemented.
 - No RouterOS connection, credential persistence, subscriber management, or backup/restore flow is claimed as complete yet.
 
+## Build status
+
+The repository currently contains Flutter/Dart source and tests, but does not yet contain generated native platform runner directories (Android, iOS, Windows, macOS, or Linux). Installable app builds are therefore still pending platform scaffolding and device validation.
+
 ## Development
 
 Install Flutter stable, then run:
