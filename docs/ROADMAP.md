@@ -4,19 +4,22 @@
 - Verify direct app-to-router connectivity from target platforms.
 - Test RouterOS v6 classic API and RouterOS v7 REST/classic API.
 - Confirm Hotspot read/write operations and User Manager package boundaries.
-- Test SQLite migrations, backup validation, restore, and credential secure storage.
+- Test SQLite migrations, consistent backup snapshots, integrity validation, encrypted export/import, restore rollback, and platform file access.
+- Confirm portable backups can be restored on a second supported device without a backend.
+- Confirm RouterOS credentials remain device-bound and are re-entered after cross-device restore.
 - Confirm YER precision/rounding and voucher formats.
 
-**Exit:** compatibility matrix, direct connection proof on target platforms, and validated local backup/restore.
+**Exit:** compatibility matrix, direct connection proof on target platforms, and a verified encrypted cross-device backup/restore drill.
 
 ## Phase 1 — App foundation
 - Flutter app shell with Arabic RTL and English.
 - Local SQLite schema and migrations.
 - Owner/staff roles and local audit.
 - Router registry and OS secure credential storage.
-- Backup/restore and app settings.
+- Manual backup/restore: encrypted portable package, file picker/share sheet, checksum/authentication, schema compatibility check, safe replacement, and recovery path.
+- Clear UI warning that restore replaces the current local database and never merges records.
 
-**Exit:** app runs without any backend and can securely test a router connection.
+**Exit:** app runs without any backend, can securely test a router connection, and can move a validated snapshot between two devices by manual file transfer.
 
 ## Phase 2 — Router and Hotspot
 - RouterOS version/capability detection.
@@ -44,7 +47,7 @@
 
 ## Phase 5 — Release hardening
 - Platform secure-storage and network security review.
-- SQLite backup/restore drills and corruption tests.
+- Cross-device backup/restore drills, tamper/corruption tests, and rollback tests.
 - Mobile/desktop packaging, signing, update and rollback.
 - Installation and router firewall/VPN setup documentation.
 - Supported RouterOS/platform matrix.
