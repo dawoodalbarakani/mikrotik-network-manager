@@ -7,6 +7,7 @@ import '../view_models/router_management_view_model.dart';
 
 class RouterListPage extends StatelessWidget {
   const RouterListPage({required this.viewModel, super.key});
+
   final RouterManagementViewModel viewModel;
 
   @override
@@ -15,7 +16,8 @@ class RouterListPage extends StatelessWidget {
     return AnimatedBuilder(
       animation: viewModel,
       builder: (context, _) {
-        final routers = viewModel.state.routers;
+        final state = viewModel.state;
+        final routers = state.routers;
         return AppShell(
           title: l10n.routers,
           currentRoute: AppRoutes.routers,
@@ -35,43 +37,7 @@ class RouterListPage extends StatelessWidget {
                   constraints: const BoxConstraints(maxWidth: 960),
                   child: Padding(
                     padding: EdgeInsets.all(inset),
-                    child: routers.isEmpty
-                        ? _EmptyRouters(
-                            onAdd: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.addRouter,
-                            ),
-                          )
-                        : ListView.separated(
-                            itemCount: routers.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final router = routers[index];
-                              return Card(
-                                child: ListTile(
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 12,
-                                  ),
-                                  leading: CircleAvatar(
-                                    child: const Icon(Icons.router_outlined),
-                                  ),
-                                  title: Text(router.name),
-                                  subtitle: Text(
-                                    '${router.address}:${router.apiPort} · ${router.username}',
-                                  ),
-                                  trailing: Chip(
-                                    avatar: const Icon(
-                                      Icons.circle_outlined,
-                                      size: 12,
-                                    ),
-                                    label: Text(l10n.connectionNotVerified),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
+                    child: _buildContent(context, state, routers, l10n),
                   ),
                 ),
               );
@@ -81,10 +47,84 @@ class RouterListPage extends StatelessWidget {
       },
     );
   }
+
+  Widget _buildContent(
+    BuildContext context,
+    RouterManagementState state,
+    List routers,
+    AppLocalizations l10n,
+  ) {
+    if (state.isLoading && routers.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state.hasError && routers.isEmpty) {
+      return _LoadError(onRetry: viewModel.loadRouters);
+    }
+    if (routers.isEmpty) {
+      return _EmptyRouters(
+        onAdd: () => Navigator.pushNamed(context, AppRoutes.addRouter),
+      );
+    }
+
+    return ListView.separated(
+      itemCount: routers.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final router = routers[index];
+        return Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 12,
+            ),
+            leading: const CircleAvatar(
+              child: Icon(Icons.router_outlined),
+            ),
+            title: Text(router.name),
+            subtitle: Text(
+              '${router.address}:${router.apiPort} · ${router.username}',
+            ),
+            trailing: Chip(
+              avatar: const Icon(Icons.circle_outlined, size: 12),
+              label: Text(l10n.connectionNotVerified),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.storage_outlined, size: 40),
+          const SizedBox(height: 16),
+          Text(l10n.routerLoadFailed, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.retry),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _EmptyRouters extends StatelessWidget {
   const _EmptyRouters({required this.onAdd});
+
   final VoidCallback onAdd;
 
   @override
