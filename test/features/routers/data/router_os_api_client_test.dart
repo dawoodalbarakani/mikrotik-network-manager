@@ -228,6 +228,109 @@ void main() {
       );
     });
 
+    test(
+      'RouterOS v7 client authenticates and reads real system fields',
+      () async {
+        final result = await _withRouter(
+          (peer) async {
+            expect(await peer.readSentence(), [
+              '/login',
+              '=name=admin',
+              '=password=secret',
+            ]);
+            await peer.sendSentence(['!done']);
+            expect(await peer.readSentence(), [
+              '/system/identity/print',
+              '=.proplist=name',
+            ]);
+            await peer.sendSentence(['!re', '=name=Core Router']);
+            await peer.sendSentence(['!done']);
+            expect(await peer.readSentence(), [
+              '/system/resource/print',
+              '=.proplist=version,uptime',
+            ]);
+            await peer.sendSentence([
+              '!re',
+              '=version=7.18.2 (stable)',
+              '=uptime=5d02:10:00',
+            ]);
+            await peer.sendSentence(['!done']);
+          },
+          (port) => const RouterOsV7ApiClient().testConnection(
+            host: InternetAddress.loopbackIPv4.address,
+            port: port,
+            username: 'admin',
+            password: 'secret',
+            useTls: false,
+          ),
+        );
+
+        expect(result.identity, 'Core Router');
+        expect(result.version, '7.18.2 (stable)');
+        expect(result.uptime, '5d02:10:00');
+      },
+    );
+
+    test(
+      'version-aware client accepts RouterOS v7 without a second login',
+      () async {
+        final result = await _withRouter(
+          (peer) async {
+            await peer.readSentence();
+            await peer.sendSentence(['!done']);
+            await peer.readSentence();
+            await peer.sendSentence(['!re', '=name=Auto Detected Router']);
+            await peer.sendSentence(['!done']);
+            await peer.readSentence();
+            await peer.sendSentence(['!re', '=version=7.17.1', '=uptime=2d']);
+            await peer.sendSentence(['!done']);
+          },
+          (port) => const RouterOsAutoApiClient().testConnection(
+            host: InternetAddress.loopbackIPv4.address,
+            port: port,
+            username: 'admin',
+            password: 'secret',
+            useTls: false,
+          ),
+        );
+
+        expect(result.version, '7.17.1');
+      },
+    );
+
+    test(
+      'recognizes RouterOS 7.18+ !empty and consumes the following !done',
+      () async {
+        final result = await _withRouter(
+          (peer) async {
+            await peer.readSentence();
+            await peer.sendSentence(['!done']);
+            expect(await peer.readSentence(), ['/ip/arp/print']);
+            await peer.sendSentence(['!empty']);
+            await peer.sendSentence(['!done']);
+          },
+          (port) async {
+            final session = await const RouterOsV7ApiClient().connect(
+              host: InternetAddress.loopbackIPv4.address,
+              port: port,
+              username: 'admin',
+              password: 'secret',
+              useTls: false,
+            );
+            try {
+              return await session.execute('/ip/arp/print');
+            } finally {
+              await session.close();
+            }
+          },
+        );
+
+        expect(result.isEmpty, isTrue);
+        expect(result.records, isEmpty);
+        expect(result.done, {'!done': '!done'});
+      },
+    );
+
     test('does not report RouterOS v7 as verified by the v6 client', () async {
       await expectLater(
         _withRouter(
