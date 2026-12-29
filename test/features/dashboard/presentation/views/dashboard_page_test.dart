@@ -40,7 +40,7 @@ void main() {
     expect(find.text('Core Router'), findsOneWidget);
     expect(find.text('27%'), findsOneWidget);
     expect(find.text('25%'), findsOneWidget);
-    expect(find.text('RouterOS 7.18.2'), findsOneWidget);
+    expect(find.text('RouterOS 7.18.2'), findsNWidgets(2));
   });
 }
 
