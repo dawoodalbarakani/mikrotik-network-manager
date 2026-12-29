@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/router_profile.dart';
+import '../../domain/repositories/router_connection_tester.dart';
 import '../../domain/repositories/router_credential_store.dart';
 import '../../domain/repositories/router_repository.dart';
 
@@ -10,18 +11,29 @@ class RouterManagementState {
     this.routers = const [],
     this.isLoading = false,
     this.hasError = false,
+    this.connectingRouterId,
+    this.connectionResults = const {},
+    this.failedRouterId,
   });
 
   final List<RouterProfile> routers;
   final bool isLoading;
   final bool hasError;
+  final int? connectingRouterId;
+  final Map<int, RouterConnectionInfo> connectionResults;
+  final int? failedRouterId;
 }
 
 class RouterManagementViewModel extends ChangeNotifier {
-  RouterManagementViewModel(this._repository, this._credentialStore);
+  RouterManagementViewModel(
+    this._repository,
+    this._credentialStore, {
+    RouterConnectionTester? connectionTester,
+  }) : _connectionTester = connectionTester;
 
   final RouterRepository _repository;
   final RouterCredentialStore _credentialStore;
+  final RouterConnectionTester? _connectionTester;
   RouterManagementState _state = const RouterManagementState();
 
   RouterManagementState get state => _state;
@@ -29,7 +41,6 @@ class RouterManagementViewModel extends ChangeNotifier {
   Future<void> loadRouters() async {
     _state = RouterManagementState(routers: _state.routers, isLoading: true);
     notifyListeners();
-
     try {
       final routers = await _repository.getAll();
       _state = RouterManagementState(routers: List.unmodifiable(routers));
@@ -45,12 +56,12 @@ class RouterManagementViewModel extends ChangeNotifier {
     required String apiPort,
     required String username,
     required String password,
+    bool useTls = false,
   }) async {
     final normalizedName = name.trim();
     final normalizedAddress = address.trim();
     final normalizedUsername = username.trim();
     final port = int.tryParse(apiPort.trim());
-
     if (normalizedName.isEmpty ||
         normalizedAddress.isEmpty ||
         normalizedUsername.isEmpty) {
@@ -66,6 +77,7 @@ class RouterManagementViewModel extends ChangeNotifier {
         address: normalizedAddress,
         apiPort: port,
         username: normalizedUsername,
+        useTls: useTls,
       ),
     );
     final routerId = savedRouter.id;
@@ -101,8 +113,54 @@ class RouterManagementViewModel extends ChangeNotifier {
 
     _state = RouterManagementState(
       routers: List.unmodifiable([..._state.routers, savedRouter]),
+      connectionResults: _state.connectionResults,
     );
     notifyListeners();
+  }
+
+  Future<RouterConnectionInfo> testConnection(RouterProfile router) async {
+    final tester = _connectionTester;
+    final routerId = router.id;
+    if (tester == null || routerId == null) {
+      throw StateError('Router connection testing is not configured.');
+    }
+    final previousResults = Map<int, RouterConnectionInfo>.of(
+      _state.connectionResults,
+    )..remove(routerId);
+    _state = RouterManagementState(
+      routers: _state.routers,
+      isLoading: _state.isLoading,
+      hasError: _state.hasError,
+      connectingRouterId: routerId,
+      connectionResults: Map.unmodifiable(previousResults),
+    );
+    notifyListeners();
+    try {
+      final password = await _credentialStore.readPassword(routerId: routerId);
+      if (password == null) {
+        throw StateError('Router password is missing from secure storage.');
+      }
+      final result = await tester.test(router, password);
+      _state = RouterManagementState(
+        routers: _state.routers,
+        isLoading: _state.isLoading,
+        connectionResults: Map.unmodifiable({
+          ..._state.connectionResults,
+          routerId: result,
+        }),
+      );
+      return result;
+    } catch (_) {
+      _state = RouterManagementState(
+        routers: _state.routers,
+        isLoading: _state.isLoading,
+        connectionResults: _state.connectionResults,
+        failedRouterId: routerId,
+      );
+      rethrow;
+    } finally {
+      notifyListeners();
+    }
   }
 }
 

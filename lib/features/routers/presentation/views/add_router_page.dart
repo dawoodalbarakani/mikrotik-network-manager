@@ -24,6 +24,7 @@ class _AddRouterPageState extends State<AddRouterPage> {
   final _passwordController = TextEditingController();
   bool _isSaving = false;
   bool _obscurePassword = true;
+  bool _useTls = false;
 
   @override
   void dispose() {
@@ -141,6 +142,13 @@ class _AddRouterPageState extends State<AddRouterPage> {
                       ),
                     ),
                   ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: _useTls,
+                    onChanged: (value) => setState(() => _useTls = value),
+                    title: Text(l10n.routerUseTls),
+                    subtitle: Text(l10n.routerUseTlsDescription),
+                  ),
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(16),
@@ -205,6 +213,7 @@ class _AddRouterPageState extends State<AddRouterPage> {
         apiPort: _portController.text,
         username: _usernameController.text,
         password: _passwordController.text,
+        useTls: _useTls,
       );
       if (mounted) Navigator.pop(context);
     } on DuplicateRouterException {

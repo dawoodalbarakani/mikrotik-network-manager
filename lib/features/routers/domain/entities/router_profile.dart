@@ -8,6 +8,7 @@ class RouterProfile {
     required this.address,
     required this.apiPort,
     required this.username,
+    this.useTls = false,
   });
 
   final int? id;
@@ -15,6 +16,7 @@ class RouterProfile {
   final String address;
   final int apiPort;
   final String username;
+  final bool useTls;
 
   bool get isConnectionVerified => false;
 }

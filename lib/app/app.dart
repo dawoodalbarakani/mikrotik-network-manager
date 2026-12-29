@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 import '../features/routers/domain/repositories/router_credential_store.dart';
 import '../features/routers/domain/repositories/router_repository.dart';
+import '../features/routers/data/router_os_api_client.dart';
+import '../features/routers/data/router_os_connection_tester.dart';
 import '../features/routers/presentation/view_models/router_management_view_model.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'navigation/app_router.dart';
@@ -30,9 +33,17 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
   @override
   void initState() {
     super.initState();
+    EasyLoading.instance
+      ..loadingStyle = EasyLoadingStyle.auto
+      ..indicatorType = EasyLoadingIndicatorType.ring
+      ..maskType = EasyLoadingMaskType.clear
+      ..toastPosition = EasyLoadingToastPosition.bottom
+      ..displayDuration = const Duration(seconds: 2)
+      ..animationDuration = const Duration(milliseconds: 180);
     _routerViewModel = RouterManagementViewModel(
       widget.routerRepository,
       widget.routerCredentialStore,
+      connectionTester: const RouterOsConnectionTester(RouterOsApiClient()),
     );
     unawaited(_routerViewModel.loadRouters());
   }
@@ -46,6 +57,7 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      builder: EasyLoading.init(),
       title: 'MikroTik Manager',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,

@@ -26,6 +26,7 @@ class FakeRouterRepository implements RouterRepository {
       address: router.address,
       apiPort: router.apiPort,
       username: router.username,
+      useTls: router.useTls,
     );
     routers.add(saved);
     return saved;

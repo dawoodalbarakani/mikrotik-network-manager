@@ -1,21 +1,47 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mikrotik_network_manager/features/routers/domain/entities/router_profile.dart';
 import 'package:mikrotik_network_manager/features/routers/domain/repositories/router_repository.dart';
+import 'package:mikrotik_network_manager/features/routers/domain/repositories/router_connection_tester.dart';
 import 'package:mikrotik_network_manager/features/routers/presentation/view_models/router_management_view_model.dart';
 
 import '../../../../helpers/fake_router_credential_store.dart';
 import '../../../../helpers/fake_router_repository.dart';
+
+class _FakeConnectionTester implements RouterConnectionTester {
+  String? receivedPassword;
+  bool shouldFail = false;
+
+  @override
+  Future<RouterConnectionInfo> test(
+    RouterProfile router,
+    String password,
+  ) async {
+    receivedPassword = password;
+    if (shouldFail) throw Exception('connection failed');
+    return const RouterConnectionInfo(
+      identity: 'Lab Router',
+      version: '7.16.2',
+      uptime: '1d2h',
+    );
+  }
+}
 
 void main() {
   group('RouterManagementViewModel', () {
     late FakeRouterRepository repository;
     late FakeRouterCredentialStore credentialStore;
     late RouterManagementViewModel viewModel;
+    late _FakeConnectionTester connectionTester;
 
     setUp(() {
       repository = FakeRouterRepository();
       credentialStore = FakeRouterCredentialStore();
-      viewModel = RouterManagementViewModel(repository, credentialStore);
+      connectionTester = _FakeConnectionTester();
+      viewModel = RouterManagementViewModel(
+        repository,
+        credentialStore,
+        connectionTester: connectionTester,
+      );
     });
 
     tearDown(() => viewModel.dispose());
@@ -73,6 +99,41 @@ void main() {
 
       expect(repository.routers, isEmpty);
       expect(viewModel.state.routers, isEmpty);
+    });
+
+    test('tests using the credential from secure storage', () async {
+      await viewModel.addRouter(
+        name: 'Office',
+        address: '192.168.88.1',
+        apiPort: '8728',
+        username: 'admin',
+        password: 'test-password',
+        useTls: true,
+      );
+      final result = await viewModel.testConnection(
+        viewModel.state.routers.single,
+      );
+      expect(connectionTester.receivedPassword, 'test-password');
+      expect(result.identity, 'Lab Router');
+      expect(viewModel.state.connectionResults, contains(1));
+      expect(viewModel.state.routers.single.useTls, isTrue);
+    });
+
+    test('marks a failed connection without claiming verification', () async {
+      await viewModel.addRouter(
+        name: 'Office',
+        address: '192.168.88.1',
+        apiPort: '8728',
+        username: 'admin',
+        password: 'test-password',
+      );
+      connectionTester.shouldFail = true;
+      await expectLater(
+        viewModel.testConnection(viewModel.state.routers.single),
+        throwsException,
+      );
+      expect(viewModel.state.failedRouterId, 1);
+      expect(viewModel.state.connectionResults, isEmpty);
     });
 
     test('rejects invalid API ports', () async {

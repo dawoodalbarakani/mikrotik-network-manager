@@ -26,6 +26,7 @@ class SqliteRouterRepository implements RouterRepository {
         'address': router.address,
         'api_port': router.apiPort,
         'username': router.username,
+        'use_tls': router.useTls ? 1 : 0,
       });
       return RouterProfile(
         id: id,
@@ -33,6 +34,7 @@ class SqliteRouterRepository implements RouterRepository {
         address: router.address,
         apiPort: router.apiPort,
         username: router.username,
+        useTls: router.useTls,
       );
     } on DatabaseException catch (error) {
       if (error.isUniqueConstraintError()) {
@@ -58,6 +60,7 @@ class SqliteRouterRepository implements RouterRepository {
       address: row['address'] as String,
       apiPort: row['api_port'] as int,
       username: row['username'] as String,
+      useTls: (row['use_tls'] as int) == 1,
     );
   }
 }

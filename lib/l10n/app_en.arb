@@ -48,5 +48,23 @@
       }
     }
   },
-  "routerProfilesAddedDescription": "Your router profiles are listed. Their live connection status remains unverified until a RouterOS API check succeeds."
+  "routerProfilesAddedDescription": "Your router profiles are listed. Their live connection status remains unverified until a RouterOS API check succeeds.",
+  "routerUseTls": "Use API-SSL (TLS)",
+  "routerUseTlsDescription": "Enable certificate-validated TLS. The router must present a certificate trusted by this device.",
+  "testRouterConnection": "Test connection",
+  "testingRouterConnection": "Connecting to router…",
+  "connectionVerified": "Verified",
+  "connectionFailed": "Failed",
+  "routerConnectionSucceeded": "Connected to {identity} · RouterOS {version}",
+  "routerConnectionFailed": "Could not connect. Check address, port, TLS certificate and credentials.",
+  "@routerConnectionSucceeded": {
+    "placeholders": {
+      "identity": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

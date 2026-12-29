@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 import '../../../../app/navigation/app_routes.dart';
 import '../../../../app/widgets/app_shell.dart';
@@ -50,6 +51,25 @@ class RouterListPage extends StatelessWidget {
     );
   }
 
+  Future<void> _testConnection(
+    BuildContext context,
+    RouterProfile router,
+    AppLocalizations l10n,
+  ) async {
+    await EasyLoading.show(
+      status: l10n.testingRouterConnection,
+      maskType: EasyLoadingMaskType.clear,
+    );
+    try {
+      final result = await viewModel.testConnection(router);
+      await EasyLoading.showSuccess(
+        l10n.routerConnectionSucceeded(result.identity, result.version),
+      );
+    } catch (_) {
+      await EasyLoading.showError(l10n.routerConnectionFailed);
+    }
+  }
+
   Widget _buildContent(
     BuildContext context,
     RouterManagementState state,
@@ -84,9 +104,42 @@ class RouterListPage extends StatelessWidget {
             subtitle: Text(
               '${router.address}:${router.apiPort} · ${router.username}',
             ),
-            trailing: Chip(
-              avatar: const Icon(Icons.circle_outlined, size: 12),
-              label: Text(l10n.connectionNotVerified),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (state.connectingRouterId == router.id)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  IconButton(
+                    tooltip: l10n.testRouterConnection,
+                    onPressed: state.connectingRouterId != null
+                        ? null
+                        : () => _testConnection(context, router, l10n),
+                    icon: const Icon(Icons.wifi_tethering_outlined),
+                  ),
+                const SizedBox(width: 8),
+                Chip(
+                  avatar: Icon(
+                    state.connectionResults.containsKey(router.id)
+                        ? Icons.verified_outlined
+                        : state.failedRouterId == router.id
+                        ? Icons.error_outline
+                        : Icons.circle_outlined,
+                    size: 14,
+                  ),
+                  label: Text(
+                    state.connectionResults.containsKey(router.id)
+                        ? l10n.connectionVerified
+                        : state.failedRouterId == router.id
+                        ? l10n.connectionFailed
+                        : l10n.connectionNotVerified,
+                  ),
+                ),
+              ],
             ),
           ),
         );

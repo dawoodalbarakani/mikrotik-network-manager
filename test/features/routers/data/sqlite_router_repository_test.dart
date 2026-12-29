@@ -50,6 +50,7 @@ void main() {
     expect(loaded.single.address, '192.168.88.1');
     expect(loaded.single.apiPort, 8728);
     expect(loaded.single.username, 'admin');
+    expect(loaded.single.useTls, isFalse);
     expect(loaded.single.isConnectionVerified, isFalse);
   });
 
@@ -76,6 +77,53 @@ void main() {
     );
     expect(await repository.getAll(), hasLength(1));
   });
+
+  test('persists the explicit API-SSL setting', () async {
+    await repository.add(
+      const RouterProfile(
+        name: 'TLS router',
+        address: '192.168.88.2',
+        apiPort: 8729,
+        username: 'admin',
+        useTls: true,
+      ),
+    );
+    final loaded = await repository.getAll();
+    expect(loaded.single.useTls, isTrue);
+  });
+
+  test(
+    'upgrades a version-one database with TLS disabled by default',
+    () async {
+      final legacyPath = p.join(directory.path, 'legacy.db');
+      final legacy = await databaseFactoryFfi.openDatabase(
+        legacyPath,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onCreate: (db, version) async {
+            await db.execute('''
+            CREATE TABLE routers (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              name TEXT NOT NULL, address TEXT NOT NULL,
+              api_port INTEGER NOT NULL, username TEXT NOT NULL
+            )
+          ''');
+            await db.insert('routers', {
+              'name': 'Legacy',
+              'address': '192.168.88.3',
+              'api_port': 8728,
+              'username': 'admin',
+            });
+          },
+        ),
+      );
+      await legacy.close();
+      final upgraded = await AppDatabase.open(path: legacyPath);
+      final rows = await upgraded.query('routers');
+      expect(rows.single['use_tls'], 0);
+      await upgraded.close();
+    },
+  );
 
   test('removes metadata by its persisted ID', () async {
     final router = await repository.add(
