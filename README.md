@@ -7,8 +7,8 @@ A self-hosted Flutter client for managing a single MikroTik network.
 - The Flutter app connects directly to MikroTik routers; there is no backend or intermediary server.
 - Application data is stored in a local SQLite database per installation.
 - Router operations are online-only; there is no offline queue or cloud sync.
-- Portable backups are designed to be encrypted and transferred manually.
-- Router credentials are intentionally not collected yet. When added, secrets will be stored only in platform secure storage and excluded from portable backups.
+- Portable backups are designed to be encrypted and transferred manually; backup/restore is not implemented yet.
+- Router metadata is stored in SQLite. Router passwords are stored separately using platform secure storage and are excluded from portable backups.
 - Currency: YER.
 
 ## Current application foundation
@@ -18,9 +18,11 @@ A self-hosted Flutter client for managing a single MikroTik network.
 - Adaptive navigation: NavigationBar on compact layouts and NavigationRail on wide layouts.
 - Central named routes and reduced-motion-aware transitions.
 - Router profiles are persisted locally in SQLite and reloaded on app startup.
+- Router passwords are written to OS-backed secure storage; they are never written to SQLite.
+- Router creation rolls back the new metadata record if credential storage fails.
 - Router endpoints are unique by case-insensitive address and API port.
 - Router profiles remain explicitly **Not tested** until a real RouterOS API handshake is implemented.
-- No RouterOS connection, credential persistence, subscriber management, or backup/restore flow is claimed as complete yet.
+- RouterOS connectivity, subscriber management, and backup/restore are not implemented yet.
 
 ## Build status
 

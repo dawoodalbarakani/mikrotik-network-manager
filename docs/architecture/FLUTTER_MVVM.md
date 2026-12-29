@@ -7,7 +7,7 @@
 - SQLite is local to each installation. No cloud sync or offline operation queue.
 - Router and business operations require an online connection.
 - Currency is YER.
-- Router credentials are not collected in the current onboarding flow. Once introduced, secrets must use platform secure storage and must not be included in portable backups.
+- Router metadata is stored in SQLite; passwords are stored in OS-backed secure storage and excluded from portable backups.
 
 ## Feature-first structure
 
@@ -44,6 +44,7 @@ Add layers when a real boundary requires them; do not create empty layers preemp
 - Views do not access SQLite, secure storage, or RouterOS.
 - ViewModels own presentation state and orchestration; they do not contain widget code.
 - Repositories define feature data access; concrete SQLite implementations stay in the data layer.
+- Credential storage has a separate domain contract and a platform adapter backed by flutter_secure_storage.
 - Inject dependencies through constructors at the composition root.
 - Keep state immutable and expose read-only state to views.
 - Dispose ChangeNotifier/ViewModel instances at the owning lifecycle boundary.
@@ -59,6 +60,15 @@ Add layers when a real boundary requires them; do not create empty layers preemp
 - SqliteRouterRepository maps database rows to immutable domain entities.
 - Database access is injected into the repository; the ViewModel knows only the repository contract.
 - SQLite is currently initialized through sqflite_common_ffi for native Flutter targets.
+
+## Credential storage
+
+- PlatformRouterCredentialStore wraps flutter_secure_storage.
+- Password keys are scoped to the persisted router ID.
+- The router password is never part of RouterProfile, SQLite rows, diagnostic messages, or portable backups.
+- Router creation writes metadata first, then the password; if secure storage fails, the ViewModel compensates by deleting the password key and removing the newly created metadata row.
+- Cross-store compensation is best-effort rather than a distributed transaction. A rollback failure is surfaced as a generic persistence failure without exposing secret values.
+- Secure-storage values are device-local. Moving a portable database backup to another device requires entering router credentials again.
 
 ## Navigation and motion
 
@@ -82,11 +92,11 @@ Add layers when a real boundary requires them; do not create empty layers preemp
 
 ## Router onboarding scope
 
-- The first router workflow captures a display name, IP/hostname, RouterOS API port, and username.
-- The ViewModel validates required fields and port range; SQLite enforces endpoint uniqueness.
-- Profiles are persisted and reloaded on application startup.
+- The router form captures display name, IP/hostname, RouterOS API port, username, and password.
+- The ViewModel validates required metadata and port range; SQLite enforces endpoint uniqueness.
+- Router metadata is persisted and reloaded on application startup.
+- Passwords are persisted only in platform secure storage, separately from router metadata.
 - A profile is explicitly marked unverified; saving its details does not test the RouterOS API.
-- Password collection remains deferred until platform secure storage is integrated.
 - A real RouterOS API handshake and connection lifecycle are not implemented yet.
 
 ## Quality gates
