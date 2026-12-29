@@ -109,5 +109,17 @@
   "notRunning": "لا تعمل",
   "disabled": "معطّلة",
   "rx": "استقبال RX",
-  "tx": "إرسال TX"
+  "tx": "إرسال TX",
+  "subscribersSubtitle": "حسابات PPPoE والجلسات النشطة مباشرة من الراوتر المحدد.",
+  "refreshSubscribers": "تحديث المشتركين",
+  "searchSubscribers": "ابحث باسم المستخدم أو الباقة أو الملاحظة",
+  "clearSearch": "مسح البحث",
+  "totalSubscribers": "حسابات PPPoE",
+  "activeSessions": "الجلسات النشطة",
+  "noSubscribersMatch": "لا يوجد مشتركون يطابقون عامل التصفية.",
+  "inactive": "غير متصل",
+  "active": "نشط",
+  "all": "الكل",
+  "ipAddress": "عنوان IP",
+  "callerId": "معرّف الطرف المتصل"
 }

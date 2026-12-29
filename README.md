@@ -27,7 +27,7 @@ A self-hosted Flutter client for managing a single MikroTik network.
 - The connection check reads `/system/identity/print` and `/system/resource/print`; a profile is marked **Verified** only after both real replies are received.
 - The dashboard reads live identity, RouterOS version, CPU load, memory, uptime, board and CPU details directly from the selected router. It never fills missing device metrics with sample values; refresh is user-triggered and the last successful reading remains visible if a later refresh fails.
 - Network interfaces are read directly from `/interface/print`, with one-shot RX/TX counters from `/interface/monitor-traffic`. The feature is read-only, refresh is user-triggered, and unsupported per-interface counters remain unavailable rather than being fabricated.
-- Subscriber management and backup/restore are not implemented yet.
+- PPPoE subscriber accounts and live sessions are read directly from `/ppp/secret/print` and `/ppp/active/print`; account passwords are never requested or displayed. This first subscriber-management slice is read-only. Backup/restore is not implemented yet.
 - Flutter 3.50 deprecates the in-SDK Material import; it is temporarily retained with a targeted analyzer ignore because the pinned EasyLoading 4.0.2 dependency still targets that library. Revisit the Material package migration when EasyLoading supports `material_ui`.
 - Automated protocol, dashboard, and interface repository tests use a loopback TCP peer; testing against a physical RouterOS device is still required before declaring device-level validation complete.
 

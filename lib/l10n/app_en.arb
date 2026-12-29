@@ -109,5 +109,17 @@
   "notRunning": "Not running",
   "disabled": "Disabled",
   "rx": "RX",
-  "tx": "TX"
+  "tx": "TX",
+  "subscribersSubtitle": "PPPoE accounts and live sessions read directly from the selected router.",
+  "refreshSubscribers": "Refresh subscribers",
+  "searchSubscribers": "Search by username, profile or comment",
+  "clearSearch": "Clear search",
+  "totalSubscribers": "PPPoE accounts",
+  "activeSessions": "Active sessions",
+  "noSubscribersMatch": "No subscribers match this filter.",
+  "inactive": "Inactive",
+  "active": "Active",
+  "all": "All",
+  "ipAddress": "IP address",
+  "callerId": "Caller ID"
 }

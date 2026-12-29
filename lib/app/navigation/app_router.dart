@@ -9,6 +9,8 @@ import '../../features/navigation/presentation/views/feature_placeholder_page.da
 import '../../features/routers/presentation/view_models/router_management_view_model.dart';
 import '../../features/routers/presentation/views/add_router_page.dart';
 import '../../features/routers/presentation/views/router_list_page.dart';
+import '../../features/subscribers/presentation/view_models/subscribers_view_model.dart';
+import '../../features/subscribers/presentation/views/subscribers_page.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'app_routes.dart';
 import 'app_transitions.dart';
@@ -19,6 +21,7 @@ abstract final class AppRouter {
     required RouterManagementViewModel routerViewModel,
     required DashboardViewModel dashboardViewModel,
     required NetworkInterfacesViewModel interfacesViewModel,
+    required SubscribersViewModel subscribersViewModel,
   }) {
     final name = settings.name ?? AppRoutes.dashboard;
     final Widget page = switch (name) {
@@ -28,12 +31,7 @@ abstract final class AppRouter {
         viewModel: interfacesViewModel,
       ),
       AppRoutes.addRouter => AddRouterPage(viewModel: routerViewModel),
-      AppRoutes.subscribers => FeaturePlaceholderPage(
-        routeName: name,
-        titleBuilder: (l10n) => l10n.subscribers,
-        descriptionBuilder: (l10n) => l10n.subscribersComingSoon,
-        icon: Icons.people_outline,
-      ),
+      AppRoutes.subscribers => SubscribersPage(viewModel: subscribersViewModel),
       AppRoutes.packages => FeaturePlaceholderPage(
         routeName: name,
         titleBuilder: (l10n) => l10n.packages,

@@ -8,6 +8,8 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import '../features/dashboard/data/router_os_system_repository.dart';
 import '../features/interfaces/data/router_os_interface_repository.dart';
 import '../features/interfaces/presentation/view_models/network_interfaces_view_model.dart';
+import '../features/subscribers/data/router_os_subscriber_repository.dart';
+import '../features/subscribers/presentation/view_models/subscribers_view_model.dart';
 import '../features/dashboard/presentation/view_models/dashboard_view_model.dart';
 import '../features/routers/domain/entities/router_profile.dart';
 import '../features/routers/domain/repositories/router_credential_store.dart';
@@ -38,6 +40,7 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
   late final RouterManagementViewModel _routerViewModel;
   late final DashboardViewModel _dashboardViewModel;
   late final NetworkInterfacesViewModel _interfacesViewModel;
+  late final SubscribersViewModel _subscribersViewModel;
   List<RouterProfile> _lastDashboardRouterSnapshot = const [];
 
   @override
@@ -63,6 +66,10 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
     _interfacesViewModel = NetworkInterfacesViewModel(
       widget.routerRepository,
       RouterOsInterfaceRepository(apiClient, widget.routerCredentialStore),
+    );
+    _subscribersViewModel = SubscribersViewModel(
+      widget.routerRepository,
+      RouterOsSubscriberRepository(apiClient, widget.routerCredentialStore),
     );
     unawaited(_initializeDashboard());
   }
@@ -91,6 +98,7 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
     _routerViewModel.dispose();
     _dashboardViewModel.dispose();
     _interfacesViewModel.dispose();
+    _subscribersViewModel.dispose();
     super.dispose();
   }
 
@@ -111,6 +119,7 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
         routerViewModel: _routerViewModel,
         dashboardViewModel: _dashboardViewModel,
         interfacesViewModel: _interfacesViewModel,
+        subscribersViewModel: _subscribersViewModel,
       ),
     );
   }
