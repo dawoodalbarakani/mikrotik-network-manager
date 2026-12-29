@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 
+import '../features/dashboard/data/router_os_system_repository.dart';
+import '../features/dashboard/presentation/view_models/dashboard_view_model.dart';
 import '../features/routers/domain/repositories/router_credential_store.dart';
 import '../features/routers/domain/repositories/router_repository.dart';
 import '../features/routers/data/router_os_api_client.dart';
@@ -30,6 +32,7 @@ class MikroTikManagerApp extends StatefulWidget {
 
 class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
   late final RouterManagementViewModel _routerViewModel;
+  late final DashboardViewModel _dashboardViewModel;
 
   @override
   void initState() {
@@ -41,17 +44,24 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
       ..toastPosition = EasyLoadingToastPosition.bottom
       ..displayDuration = const Duration(seconds: 2)
       ..animationDuration = const Duration(milliseconds: 180);
+    const apiClient = RouterOsAutoApiClient();
     _routerViewModel = RouterManagementViewModel(
       widget.routerRepository,
       widget.routerCredentialStore,
-      connectionTester: const RouterOsConnectionTester(RouterOsAutoApiClient()),
+      connectionTester: const RouterOsConnectionTester(apiClient),
+    );
+    _dashboardViewModel = DashboardViewModel(
+      widget.routerRepository,
+      RouterOsSystemRepository(apiClient, widget.routerCredentialStore),
     );
     unawaited(_routerViewModel.loadRouters());
+    unawaited(_dashboardViewModel.load());
   }
 
   @override
   void dispose() {
     _routerViewModel.dispose();
+    _dashboardViewModel.dispose();
     super.dispose();
   }
 
@@ -70,6 +80,7 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
       onGenerateRoute: (settings) => AppRouter.onGenerateRoute(
         settings,
         routerViewModel: _routerViewModel,
+        dashboardViewModel: _dashboardViewModel,
       ),
     );
   }

@@ -67,5 +67,30 @@
         "type": "String"
       }
     }
-  }
+  },
+  "liveSystemOverview": "Live system overview",
+  "selectRouter": "Select router",
+  "refreshMetrics": "Refresh live metrics",
+  "refreshingMetrics": "Reading live router metrics…",
+  "lastUpdated": "Last updated {time}",
+  "@lastUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "systemInformation": "System information",
+  "cpuLoad": "CPU load",
+  "memoryUsage": "Memory usage",
+  "freeMemory": "Free memory",
+  "totalMemory": "Total memory",
+  "uptime": "Uptime",
+  "routerBoard": "Router board",
+  "cpuDetails": "CPU details",
+  "notAvailable": "Not available",
+  "liveMetricsUnavailable": "Live system metrics are unavailable. Check the router connection and permissions.",
+  "noRouterDashboardTitle": "Add a router to view your network",
+  "noRouterDashboardDescription": "System metrics appear here after a successful direct connection to a saved MikroTik router.",
+  "hardwarePlatform": "Platform"
 }

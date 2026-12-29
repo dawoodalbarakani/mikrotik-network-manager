@@ -25,9 +25,10 @@ A self-hosted Flutter client for managing a single MikroTik network.
 - The clients open real TCP or certificate-validated API-SSL sockets and expose sequential API command execution.
 - RouterOS 7.18+ `!empty` replies are recognized explicitly; the parser continues through `!done` to preserve session framing. The app selects v6/v7 support from the returned RouterOS version without a second probe.
 - The connection check reads `/system/identity/print` and `/system/resource/print`; a profile is marked **Verified** only after both real replies are received.
+- The dashboard reads live identity, RouterOS version, CPU load, memory, uptime, board and CPU details directly from the selected router. It never fills missing device metrics with sample values; refresh is user-triggered and the last successful reading remains visible if a later refresh fails.
 - Subscriber management and backup/restore are not implemented yet.
 - Flutter 3.50 deprecates the in-SDK Material import; it is temporarily retained with a targeted analyzer ignore because the pinned EasyLoading 4.0.2 dependency still targets that library. Revisit the Material package migration when EasyLoading supports `material_ui`.
-- Automated protocol tests use a loopback TCP peer; testing against a physical RouterOS device is still required before declaring device-level validation complete.
+- Automated protocol and dashboard repository tests use a loopback TCP peer; testing against a physical RouterOS device is still required before declaring device-level validation complete.
 
 ## Build status
 

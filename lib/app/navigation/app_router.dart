@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../features/dashboard/presentation/view_models/dashboard_view_model.dart';
 import '../../features/dashboard/presentation/views/dashboard_page.dart';
 import '../../features/navigation/presentation/views/feature_placeholder_page.dart';
 import '../../features/routers/presentation/view_models/router_management_view_model.dart';
@@ -14,10 +15,11 @@ abstract final class AppRouter {
   static Route<void> onGenerateRoute(
     RouteSettings settings, {
     required RouterManagementViewModel routerViewModel,
+    required DashboardViewModel dashboardViewModel,
   }) {
     final name = settings.name ?? AppRoutes.dashboard;
     final Widget page = switch (name) {
-      AppRoutes.dashboard => DashboardPage(routerViewModel: routerViewModel),
+      AppRoutes.dashboard => DashboardPage(viewModel: dashboardViewModel),
       AppRoutes.routers => RouterListPage(viewModel: routerViewModel),
       AppRoutes.addRouter => AddRouterPage(viewModel: routerViewModel),
       AppRoutes.subscribers => FeaturePlaceholderPage(

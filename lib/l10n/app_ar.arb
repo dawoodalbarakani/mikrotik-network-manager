@@ -67,5 +67,30 @@
         "type": "String"
       }
     }
-  }
+  },
+  "liveSystemOverview": "نظرة مباشرة على النظام",
+  "selectRouter": "اختر الراوتر",
+  "refreshMetrics": "تحديث البيانات المباشرة",
+  "refreshingMetrics": "جارٍ قراءة بيانات الراوتر…",
+  "lastUpdated": "آخر تحديث {time}",
+  "@lastUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "systemInformation": "معلومات النظام",
+  "cpuLoad": "استخدام المعالج",
+  "memoryUsage": "استخدام الذاكرة",
+  "freeMemory": "الذاكرة المتاحة",
+  "totalMemory": "إجمالي الذاكرة",
+  "uptime": "مدة التشغيل",
+  "routerBoard": "طراز اللوحة",
+  "cpuDetails": "تفاصيل المعالج",
+  "notAvailable": "غير متاح",
+  "liveMetricsUnavailable": "بيانات النظام المباشرة غير متاحة. تحقق من الاتصال بالراوتر والصلاحيات.",
+  "noRouterDashboardTitle": "أضف راوتراً لعرض شبكتك",
+  "noRouterDashboardDescription": "ستظهر بيانات النظام هنا بعد نجاح الاتصال المباشر براوتر MikroTik محفوظ.",
+  "hardwarePlatform": "المنصة"
 }
