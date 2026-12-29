@@ -2,42 +2,58 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mikrotik_network_manager/app/app.dart';
 
+import '../../../../helpers/fake_router_repository.dart';
+
 void main() {
   testWidgets('shows a truthful not-configured router state', (tester) async {
-    await tester.pumpWidget(const MikroTikManagerApp());
+    await tester.pumpWidget(
+      MikroTikManagerApp(routerRepository: FakeRouterRepository()),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('No router configured'), findsOneWidget);
     expect(find.text('0'), findsNothing);
   });
 
   testWidgets('dashboard opens the router inventory', (tester) async {
-    await tester.pumpWidget(const MikroTikManagerApp());
+    await tester.pumpWidget(
+      MikroTikManagerApp(routerRepository: FakeRouterRepository()),
+    );
     await tester.tap(find.text('Manage routers'));
     await tester.pumpAndSettle();
+
     expect(find.text('Your routers'), findsOneWidget);
   });
 
   testWidgets('router inventory opens the add-router form', (tester) async {
-    await tester.pumpWidget(const MikroTikManagerApp());
+    await tester.pumpWidget(
+      MikroTikManagerApp(routerRepository: FakeRouterRepository()),
+    );
     await tester.tap(find.text('Manage routers'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add router'));
     await tester.pumpAndSettle();
+
     expect(find.text('Router details'), findsOneWidget);
   });
 
-  testWidgets('saving a valid router profile updates the inventory',
+  testWidgets('saving a router persists it in the visible inventory',
       (tester) async {
-    await tester.pumpWidget(const MikroTikManagerApp());
+    await tester.pumpWidget(
+      MikroTikManagerApp(routerRepository: FakeRouterRepository()),
+    );
     await tester.tap(find.text('Manage routers'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add router'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Office');
-    await tester.enterText(find.byType(TextFormField).at(1), '192.168.88.1');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      '192.168.88.1',
+    );
     await tester.enterText(find.byType(TextFormField).at(2), '8728');
     await tester.enterText(find.byType(TextFormField).at(3), 'admin');
-    await tester.ensureVisible(find.text('Save router profile'));
     await tester.tap(find.text('Save router profile'));
     await tester.pumpAndSettle();
 
@@ -51,7 +67,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MikroTikManagerApp());
+    await tester.pumpWidget(
+      MikroTikManagerApp(routerRepository: FakeRouterRepository()),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
   });
