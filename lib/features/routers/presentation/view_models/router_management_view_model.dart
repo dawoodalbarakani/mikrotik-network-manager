@@ -63,21 +63,17 @@ class RouterManagementViewModel extends ChangeNotifier {
       throw const FormatException('API port must be between 1 and 65535.');
     }
 
-    final router = RouterProfile(
-      name: normalizedName,
-      address: normalizedAddress,
-      apiPort: port,
-      username: normalizedUsername,
+    final savedRouter = await _repository.add(
+      RouterProfile(
+        name: normalizedName,
+        address: normalizedAddress,
+        apiPort: port,
+        username: normalizedUsername,
+      ),
     );
-
-    try {
-      final savedRouter = await _repository.add(router);
-      _state = RouterManagementState(
-        routers: List.unmodifiable([..._state.routers, savedRouter]),
-      );
-      notifyListeners();
-    } on DuplicateRouterException {
-      throw const DuplicateRouterException();
-    }
+    _state = RouterManagementState(
+      routers: List.unmodifiable([..._state.routers, savedRouter]),
+    );
+    notifyListeners();
   }
 }
