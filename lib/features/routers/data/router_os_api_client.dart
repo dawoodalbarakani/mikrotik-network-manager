@@ -19,19 +19,84 @@ class RouterOsSystemInfo {
 
 class RouterOsException implements Exception {
   const RouterOsException(this.message);
+
   final String message;
+
   @override
   String toString() => message;
 }
 
-class RouterOsApiClient {
-  const RouterOsApiClient({
+/// Native RouterOS v6 API client.
+///
+/// Supports plaintext login from RouterOS 6.43 and the legacy MD5
+/// challenge-response fallback used by earlier v6 releases.
+class RouterOsV6ApiClient {
+  const RouterOsV6ApiClient({
     this.connectTimeout = const Duration(seconds: 8),
     this.commandTimeout = const Duration(seconds: 8),
   });
 
   final Duration connectTimeout;
   final Duration commandTimeout;
+
+  Future<RouterOsV6Session> connect({
+    required String host,
+    required int port,
+    required String username,
+    required String password,
+    required bool useTls,
+  }) async {
+    final targetHost = host.trim();
+    if (targetHost.isEmpty ||
+        username.trim().isEmpty ||
+        port < 1 ||
+        port > 65535) {
+      throw const RouterOsException(
+        'A valid router host and API port are required.',
+      );
+    }
+
+    Socket? socket;
+    RouterOsV6Session? session;
+    try {
+      socket = useTls
+          ? await SecureSocket.connect(
+              targetHost,
+              port,
+              timeout: connectTimeout,
+            ).timeout(connectTimeout)
+          : await Socket.connect(
+              targetHost,
+              port,
+              timeout: connectTimeout,
+            ).timeout(connectTimeout);
+      session = RouterOsV6Session._(socket!, commandTimeout);
+      await session._login(username, password);
+      return session;
+    } on TimeoutException {
+      await session?.close();
+      socket?.destroy();
+      throw const RouterOsException('RouterOS connection timed out.');
+    } on HandshakeException {
+      await session?.close();
+      socket?.destroy();
+      throw const RouterOsException(
+        'RouterOS TLS certificate validation failed.',
+      );
+    } on SocketException catch (error) {
+      await session?.close();
+      socket?.destroy();
+      throw RouterOsException('RouterOS network error: ${error.message}');
+    } on FormatException {
+      await session?.close();
+      socket?.destroy();
+      throw const RouterOsException('RouterOS returned malformed UTF-8 data.');
+    } catch (_) {
+      await session?.close();
+      socket?.destroy();
+      rethrow;
+    }
+  }
 
   Future<RouterOsSystemInfo> testConnection({
     required String host,
@@ -40,31 +105,44 @@ class RouterOsApiClient {
     required String password,
     required bool useTls,
   }) async {
-    if (host.trim().isEmpty || port < 1 || port > 65535) {
-      throw const RouterOsException(
-        'A valid router host and API port are required.',
-      );
-    }
-    Socket? socket;
+    final session = await connect(
+      host: host,
+      port: port,
+      username: username,
+      password: password,
+      useTls: useTls,
+    );
     try {
-      socket = useTls
-          ? await SecureSocket.connect(host, port, timeout: connectTimeout)
-          : await Socket.connect(host, port, timeout: connectTimeout);
-      final session = _RouterOsSession(socket, commandTimeout);
-      await session.login(username, password);
-      final identity = await session.command('/system/identity/print');
-      final resource = await session.command('/system/resource/print');
-      return RouterOsSystemInfo(
-        identity: identity['name'] ?? host,
-        version: resource['version'] ?? 'Unknown',
-        uptime: resource['uptime'] ?? 'Unknown',
+      final identityRows = await session.execute(
+        '/system/identity/print',
+        arguments: const {'.proplist': 'name'},
       );
-    } on TimeoutException {
-      throw const RouterOsException('RouterOS API request timed out.');
-    } on SocketException catch (error) {
-      throw RouterOsException('RouterOS network error: ${error.message}');
+      final resourceRows = await session.execute(
+        '/system/resource/print',
+        arguments: const {'.proplist': 'version,uptime'},
+      );
+      final identity = identityRows.isEmpty ? null : identityRows.first['name'];
+      final version = resourceRows.isEmpty
+          ? null
+          : resourceRows.first['version'];
+      final uptime = resourceRows.isEmpty ? null : resourceRows.first['uptime'];
+      if (identity == null ||
+          identity.isEmpty ||
+          version == null ||
+          version.isEmpty ||
+          uptime == null ||
+          uptime.isEmpty) {
+        throw const RouterOsException(
+          'RouterOS did not return the required identity and resource fields.',
+        );
+      }
+      return RouterOsSystemInfo(
+        identity: identity,
+        version: version,
+        uptime: uptime,
+      );
     } finally {
-      socket?.destroy();
+      await session.close();
     }
   }
 }
@@ -72,9 +150,14 @@ class RouterOsApiClient {
 class RouterOsProtocol {
   const RouterOsProtocol._();
 
+  static const maxWordBytes = 16 * 1024 * 1024;
+
   static Uint8List encodeWord(String word) {
     final bytes = utf8.encode(word);
     final length = bytes.length;
+    if (length > maxWordBytes) {
+      throw const RouterOsException('RouterOS API word is too large.');
+    }
     if (length < 0x80) {
       return Uint8List.fromList([length, ...bytes]);
     }
@@ -113,52 +196,87 @@ class RouterOsProtocol {
   ];
 }
 
-class _RouterOsSession {
-  _RouterOsSession(this.socket, this.timeout)
-    : _input = StreamIterator<int>(socket.expand((chunk) => chunk));
+class RouterOsV6Session {
+  RouterOsV6Session._(this._socket, this._timeout)
+    : _input = StreamIterator<int>(_socket.expand((chunk) => chunk));
 
-  final Socket socket;
-  final Duration timeout;
+  final Socket _socket;
+  final Duration _timeout;
   final StreamIterator<int> _input;
 
-  Future<void> login(String username, String password) async {
-    await _send(['/login', '=name=$username', '=password=$password']);
-    final response = await _readReply().timeout(timeout);
-    if (response.any((reply) => reply.containsKey('!trap'))) {
-      throw RouterOsException(
-        response.firstWhere((reply) => reply.containsKey('!trap'))['message'] ??
-            'RouterOS authentication failed.',
-      );
-    }
-    final challenge = response.first['ret'];
+  bool _closed = false;
+  bool _executing = false;
+
+  Future<void> _login(String username, String password) async {
+    final initialReply = await _sendAndRead([
+      '/login',
+      '=name=$username',
+      '=password=$password',
+    ]);
+    _throwIfTrapped(initialReply, 'RouterOS authentication failed.');
+    _requireDone(initialReply, 'RouterOS did not complete authentication.');
+
+    final challenge = initialReply.firstWhere(
+      (reply) => reply.containsKey('ret'),
+      orElse: () => const <String, String>{},
+    )['ret'];
     if (challenge == null) return;
 
-    final challengeBytes = <int>[
+    final challengeBytes = _decodeChallenge(challenge);
+    final digest = md5.convert([
       0,
       ...utf8.encode(password),
-      ..._hex(challenge),
-    ];
-    final responseHash = '00${md5.convert(challengeBytes)}';
-    await _send(['/login', '=name=$username', '=response=$responseHash']);
-    final legacyReply = await _readReply().timeout(timeout);
-    if (legacyReply.first['!trap'] != null) {
-      throw RouterOsException(
-        legacyReply.first['message'] ?? 'RouterOS authentication failed.',
-      );
-    }
+      ...challengeBytes,
+    ]);
+    final legacyReply = await _sendAndRead([
+      '/login',
+      '=name=$username',
+      '=response=00$digest',
+    ]);
+    _throwIfTrapped(legacyReply, 'RouterOS legacy authentication failed.');
+    _requireDone(
+      legacyReply,
+      'RouterOS did not complete legacy authentication.',
+    );
   }
 
-  Future<Map<String, String>> command(String path) async {
-    final replies = await _sendAndRead([path]);
-    for (final reply in replies) {
-      if (reply['!trap'] != null) {
-        throw RouterOsException(
-          reply['message'] ?? 'RouterOS rejected the command.',
-        );
-      }
-      if (reply['!re'] != null) return reply;
+  Future<List<Map<String, String>>> execute(
+    String command, {
+    Map<String, String> arguments = const {},
+    List<String> queries = const [],
+  }) async {
+    if (_closed) throw const RouterOsException('RouterOS session is closed.');
+    if (_executing) {
+      throw const RouterOsException(
+        'Concurrent commands are not supported on a RouterOS session.',
+      );
     }
-    return const {};
+    if (!command.startsWith('/')) {
+      throw const RouterOsException('RouterOS commands must start with /.');
+    }
+    if (queries.any((query) => !query.startsWith('?'))) {
+      throw const RouterOsException('RouterOS query words must start with ?.');
+    }
+
+    _executing = true;
+    try {
+      final words = [
+        command,
+        for (final entry in arguments.entries) '=${entry.key}=${entry.value}',
+        ...queries,
+      ];
+      final replies = await _sendAndRead(words);
+      _throwIfTrapped(replies, 'RouterOS rejected the command.');
+      return replies.where((reply) => reply.containsKey('!re')).toList();
+    } on TimeoutException {
+      throw const RouterOsException('RouterOS API command timed out.');
+    } on SocketException catch (error) {
+      throw RouterOsException('RouterOS network error: ${error.message}');
+    } on FormatException {
+      throw const RouterOsException('RouterOS returned malformed UTF-8 data.');
+    } finally {
+      _executing = false;
+    }
   }
 
   Future<void> _send(List<String> words) async {
@@ -167,13 +285,13 @@ class _RouterOsSession {
       bytes.add(RouterOsProtocol.encodeWord(word));
     }
     bytes.addByte(0);
-    socket.add(bytes.takeBytes());
-    await socket.flush().timeout(timeout);
+    _socket.add(bytes.takeBytes());
+    await _socket.flush().timeout(_timeout);
   }
 
   Future<List<Map<String, String>>> _sendAndRead(List<String> words) async {
     await _send(words);
-    return _readReply().timeout(timeout);
+    return _readReply().timeout(_timeout);
   }
 
   Future<List<Map<String, String>>> _readReply() async {
@@ -195,7 +313,7 @@ class _RouterOsSession {
       replies.add(reply);
       if (reply.containsKey('!fatal')) {
         throw RouterOsException(
-          reply['message'] ?? 'RouterOS closed the session.',
+          reply['message'] ?? 'RouterOS closed the API session.',
         );
       }
       if (reply.containsKey('!done')) return replies;
@@ -207,14 +325,14 @@ class _RouterOsSession {
     while (true) {
       final length = await _readLength();
       if (length == 0) return words;
-      if (length > 16 * 1024 * 1024) {
+      if (length > RouterOsProtocol.maxWordBytes) {
         throw const RouterOsException(
           'RouterOS API word exceeds the safety limit.',
         );
       }
-      final bytes = <int>[];
+      final bytes = Uint8List(length);
       for (var i = 0; i < length; i++) {
-        bytes.add(await _readByte());
+        bytes[i] = await _readByte();
       }
       words.add(utf8.decode(bytes, allowMalformed: false));
     }
@@ -247,21 +365,46 @@ class _RouterOsSession {
   }
 
   Future<int> _readByte() async {
-    if (!await _input.moveNext().timeout(timeout)) {
-      throw const RouterOsException('RouterOS closed the connection.');
+    if (!await _input.moveNext().timeout(_timeout)) {
+      throw const RouterOsException('RouterOS closed the API connection.');
     }
     return _input.current;
   }
 
-  List<int> _hex(String value) {
-    if (value.length.isOdd || !RegExp(r'^[0-9a-fA-F]+$').hasMatch(value)) {
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    _socket.destroy();
+    await _input.cancel();
+  }
+
+  void _throwIfTrapped(
+    List<Map<String, String>> replies,
+    String fallbackMessage,
+  ) {
+    for (final reply in replies) {
+      if (reply.containsKey('!trap')) {
+        throw RouterOsException(reply['message'] ?? fallbackMessage);
+      }
+    }
+  }
+
+  void _requireDone(List<Map<String, String>> replies, String message) {
+    if (!replies.any((reply) => reply.containsKey('!done'))) {
+      throw RouterOsException(message);
+    }
+  }
+
+  List<int> _decodeChallenge(String challenge) {
+    if (challenge.length != 32 ||
+        !RegExp(r'^[0-9a-fA-F]{32}$').hasMatch(challenge)) {
       throw const RouterOsException(
-        'RouterOS returned an invalid login challenge.',
+        'RouterOS returned an invalid legacy login challenge.',
       );
     }
     return [
-      for (var i = 0; i < value.length; i += 2)
-        int.parse(value.substring(i, i + 2), radix: 16),
+      for (var i = 0; i < challenge.length; i += 2)
+        int.parse(challenge.substring(i, i + 2), radix: 16),
     ];
   }
 }

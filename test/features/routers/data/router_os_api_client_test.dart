@@ -14,24 +14,24 @@ void main() {
           (peer) async {
             final login = await peer.readSentence();
             expect(login, ['/login', '=name=admin', '=password=secret']);
-            peer.sendSentence(['!done']);
+            await peer.sendSentence(['!done']);
 
             final identity = await peer.readSentence();
             expect(identity, ['/system/identity/print', '=.proplist=name']);
-            peer.sendSentence(['!re', '=name=Branch Router']);
-            peer.sendSentence(['!done']);
+            await peer.sendSentence(['!re', '=name=Branch Router']);
+            await peer.sendSentence(['!done']);
 
             final resource = await peer.readSentence();
             expect(resource, [
               '/system/resource/print',
               '=.proplist=version,uptime',
             ]);
-            peer.sendSentence([
+            await peer.sendSentence([
               '!re',
               '=version=6.49.10 (stable)',
               '=uptime=3d04:12:08',
             ]);
-            peer.sendSentence(['!done']);
+            await peer.sendSentence(['!done']);
           },
           (port) => const RouterOsV6ApiClient().testConnection(
             host: InternetAddress.loopbackIPv4.address,
@@ -55,7 +55,7 @@ void main() {
           (peer) async {
             final initialLogin = await peer.readSentence();
             expect(initialLogin, ['/login', '=name=admin', '=password=secret']);
-            peer.sendSentence([
+            await peer.sendSentence([
               '!done',
               '=ret=0123456789abcdef0123456789abcdef',
             ]);
@@ -66,25 +66,25 @@ void main() {
               '=name=admin',
               '=response=00ebbe7c3df6b3d902bfd1f355c6e63289',
             ]);
-            peer.sendSentence(['!done']);
+            await peer.sendSentence(['!done']);
 
             expect(await peer.readSentence(), [
               '/system/identity/print',
               '=.proplist=name',
             ]);
-            peer.sendSentence(['!re', '=name=Legacy Router']);
-            peer.sendSentence(['!done']);
+            await peer.sendSentence(['!re', '=name=Legacy Router']);
+            await peer.sendSentence(['!done']);
 
             expect(await peer.readSentence(), [
               '/system/resource/print',
               '=.proplist=version,uptime',
             ]);
-            peer.sendSentence([
+            await peer.sendSentence([
               '!re',
               '=version=6.42.12 (long-term)',
               '=uptime=12h30m',
             ]);
-            peer.sendSentence(['!done']);
+            await peer.sendSentence(['!done']);
           },
           (port) => const RouterOsV6ApiClient().testConnection(
             host: InternetAddress.loopbackIPv4.address,
@@ -102,6 +102,57 @@ void main() {
     );
 
     test(
+      'executes arbitrary v6 API commands and returns every result row',
+      () async {
+        final rows = await _withRouter(
+          (peer) async {
+            await peer.readSentence();
+            await peer.sendSentence(['!done']);
+            expect(await peer.readSentence(), [
+              '/ip/address/print',
+              '=.proplist=address,interface',
+              '?interface=ether1',
+            ]);
+            await peer.sendSentence([
+              '!re',
+              '=address=192.168.88.1/24',
+              '=interface=ether1',
+            ]);
+            await peer.sendSentence([
+              '!re',
+              '=address=192.168.89.1/24',
+              '=interface=ether1',
+            ]);
+            await peer.sendSentence(['!done']);
+          },
+          (port) async {
+            final session = await const RouterOsV6ApiClient().connect(
+              host: InternetAddress.loopbackIPv4.address,
+              port: port,
+              username: 'admin',
+              password: 'secret',
+              useTls: false,
+            );
+            try {
+              return await session.execute(
+                '/ip/address/print',
+                arguments: const {'.proplist': 'address,interface'},
+                queries: const ['?interface=ether1'],
+              );
+            } finally {
+              await session.close();
+            }
+          },
+        );
+
+        expect(rows, [
+          {'!re': '!re', 'address': '192.168.88.1/24', 'interface': 'ether1'},
+          {'!re': '!re', 'address': '192.168.89.1/24', 'interface': 'ether1'},
+        ]);
+      },
+    );
+
+    test(
       'surfaces RouterOS authentication traps without issuing commands',
       () async {
         await expectLater(
@@ -112,11 +163,11 @@ void main() {
                 '=name=admin',
                 '=password=wrong',
               ]);
-              peer.sendSentence([
+              await peer.sendSentence([
                 '!trap',
                 '=message=invalid user name or password (6)',
               ]);
-              peer.sendSentence(['!done']);
+              await peer.sendSentence(['!done']);
             },
             (port) => const RouterOsV6ApiClient().testConnection(
               host: InternetAddress.loopbackIPv4.address,
@@ -142,9 +193,9 @@ void main() {
         _withRouter(
           (peer) async {
             await peer.readSentence();
-            peer.sendSentence(['!done']);
+            await peer.sendSentence(['!done']);
             await peer.readSentence();
-            peer.sendSentence(['!done']);
+            await peer.sendSentence(['!done']);
           },
           (port) => const RouterOsV6ApiClient().testConnection(
             host: InternetAddress.loopbackIPv4.address,
@@ -224,8 +275,10 @@ class _RouterPeer {
     }
   }
 
-  void sendSentence(List<String> words) =>
-      socket.add([for (final word in words) ..._word(word), 0]);
+  Future<void> sendSentence(List<String> words) async {
+    socket.add([for (final word in words) ..._word(word), 0]);
+    await socket.flush();
+  }
 
   Future<int> readLength() async {
     final first = await _byte();

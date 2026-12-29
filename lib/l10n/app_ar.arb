@@ -51,6 +51,7 @@
   "routerProfilesAddedDescription": "تظهر ملفات الراوتر هنا. ستظل حالة الاتصال غير مؤكدة حتى ينجح اختبار RouterOS API فعلي.",
   "routerUseTls": "استخدام API-SSL (TLS)",
   "routerUseTlsDescription": "تفعيل TLS مع التحقق من الشهادة. يجب أن يقدم الراوتر شهادة موثوقة على هذا الجهاز.",
+  "routerPlaintextWarning": "بدون TLS تُرسل كلمة المرور وحركة API دون تشفير. استخدم الاتصال غير المشفر على شبكة موثوقة فقط.",
   "testRouterConnection": "اختبار الاتصال",
   "testingRouterConnection": "جارٍ الاتصال بالراوتر…",
   "connectionVerified": "تم التحقق",

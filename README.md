@@ -21,8 +21,11 @@ A self-hosted Flutter client for managing a single MikroTik network.
 - Router passwords are written to OS-backed secure storage; they are never written to SQLite.
 - Router creation rolls back the new metadata record if credential storage fails.
 - Router endpoints are unique by case-insensitive address and API port.
-- Router profiles remain explicitly **Not tested** until a real RouterOS API handshake is implemented.
-- RouterOS connectivity, subscriber management, and backup/restore are not implemented yet.
+- A native RouterOS v6 API client now supports plaintext login on v6.43+ and legacy MD5 challenge-response on earlier v6 releases.
+- The v6 client opens real TCP or certificate-validated API-SSL sockets and exposes sequential API command execution.
+- The connection check reads `/system/identity/print` and `/system/resource/print`; a profile is marked **Verified** only after both real replies are received.
+- RouterOS v7 compatibility, subscriber management, and backup/restore are not implemented yet.
+- Automated protocol tests use a loopback TCP peer; testing against a physical RouterOS device is still required before declaring device-level validation complete.
 
 ## Build status
 

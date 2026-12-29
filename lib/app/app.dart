@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 import '../features/routers/domain/repositories/router_credential_store.dart';
@@ -43,7 +43,7 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
     _routerViewModel = RouterManagementViewModel(
       widget.routerRepository,
       widget.routerCredentialStore,
-      connectionTester: const RouterOsConnectionTester(RouterOsApiClient()),
+      connectionTester: const RouterOsConnectionTester(RouterOsV6ApiClient()),
     );
     unawaited(_routerViewModel.loadRouters());
   }

@@ -2,9 +2,9 @@
 
 > **For agentic workers:** Use this plan task-by-task; each task ends with a runnable verification step.
 
-**Goal:** Add a secure RouterOS API connection test and initialize EasyLoading globally.
+**Goal:** Ship the production RouterOS v6 API client first (plaintext login from v6.43 and legacy MD5 challenge-response before v6.43), then add RouterOS v7 support as a distinct follow-up phase. Keep EasyLoading configured globally.
 
-**Architecture:** The presentation layer invokes a domain connection tester, backed by a native Dart API client. Router transport uses one socket per test and closes it after reading identity/resource; SQLite stores an explicit TLS setting only.
+**Architecture:** The presentation layer invokes a domain connection tester backed by a native Dart v6 API client. The client also exposes a sequential authenticated API session. The connection test opens one socket and closes it after reading identity/resource; SQLite stores an explicit TLS setting only.
 
 **Tech Stack:** Flutter/Dart, `dart:io`, `crypto`, `flutter_easyloading`, SQLite.
 
@@ -25,28 +25,33 @@
 
 ---
 
-### Task 1: Protocol framing and connection client
+### Task 1: RouterOS v6 protocol framing, login and executable API session
 
 **Files:** Create `lib/features/routers/data/router_os_api_client.dart`; create `test/features/routers/data/router_os_api_client_test.dart`.
 
-- [ ] Test variable-length word framing boundaries.
-- [ ] Verify a local TCP mock accepts login and returns identity/resource replies.
-- [ ] Implement bounded frame decoding, login compatibility, command trap handling, TLS defaults, and timeouts.
-- [ ] Run focused protocol tests.
+- [x] Add tests for v6.43+ plaintext login, pre-v6.43 MD5 challenge response, authentication traps, command query words and multi-row replies.
+- [x] Add a loopback TCP protocol peer to exercise the real production socket client; the peer is test-only and never used by the app.
+- [x] Implement the production v6 API session with bounded framing, login compatibility, sequential command execution, TLS certificate validation and timeouts.
+- [ ] Run focused v6 protocol tests and the full Flutter suite.
 
 ### Task 2: TLS profile persistence and orchestration
 
 **Files:** Modify router profile, SQLite schema/repository, add-router form, ViewModel, router list; create domain tester and data adapter; update both ARB files and SQLite/ViewModel tests.
 
-- [ ] Test TLS flag persistence and ViewModel connection states.
-- [ ] Add schema v2 migration with default `use_tls = 0`.
-- [ ] Add TLS switch and one-shot test action; show Verified only after real identity/resource reads.
+- [x] Test TLS flag persistence and ViewModel connection states.
+- [x] Add schema v2 migration with default `use_tls = 0`.
+- [x] Add TLS switch and one-shot test action; show Verified only after real identity/resource reads.
 - [ ] Run all Flutter tests and analyzer.
 
 ### Task 3: EasyLoading and CI regression
 
 **Files:** Modify `pubspec.yaml`, `lib/app/app.dart`, and the existing dashboard widget test.
 
-- [ ] Install `flutter_easyloading ^4.0.2` and configure one root host with auto brightness, RTL-safe defaults, and short result durations.
-- [ ] Fix the obsolete TestFlutterView size/ratio setters exposed by the last CI run.
+- [x] Install `flutter_easyloading ^4.0.2` and configure one root host with auto brightness, RTL-safe defaults, and short result durations.
+- [x] Fix the obsolete TestFlutterView size/ratio setters exposed by the last CI run.
 - [ ] Run formatter, localization generation, analyzer and test suite.
+
+### Task 4: RouterOS v7 compatibility (separate phase)
+
+- [ ] Add v7-specific reply handling and capability coverage without changing the validated v6 login behavior.
+- [ ] Verify the v7 client against a real RouterOS v7 device before marking v7 support complete.

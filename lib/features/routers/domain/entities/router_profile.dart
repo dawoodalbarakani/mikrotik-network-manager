@@ -17,6 +17,4 @@ class RouterProfile {
   final int apiPort;
   final String username;
   final bool useTls;
-
-  bool get isConnectionVerified => false;
 }

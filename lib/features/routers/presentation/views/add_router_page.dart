@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/navigation/app_routes.dart';
 import '../../../../app/widgets/app_shell.dart';
@@ -145,9 +145,13 @@ class _AddRouterPageState extends State<AddRouterPage> {
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
                     value: _useTls,
-                    onChanged: (value) => setState(() => _useTls = value),
+                    onChanged: _setUseTls,
                     title: Text(l10n.routerUseTls),
-                    subtitle: Text(l10n.routerUseTlsDescription),
+                    subtitle: Text(
+                      _useTls
+                          ? l10n.routerUseTlsDescription
+                          : l10n.routerPlaintextWarning,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Container(
@@ -199,6 +203,17 @@ class _AddRouterPageState extends State<AddRouterPage> {
         ),
       ),
     );
+  }
+
+  void _setUseTls(bool enabled) {
+    setState(() {
+      if (enabled && _portController.text.trim() == '8728') {
+        _portController.text = '8729';
+      } else if (!enabled && _portController.text.trim() == '8729') {
+        _portController.text = '8728';
+      }
+      _useTls = enabled;
+    });
   }
 
   Future<void> _save() async {

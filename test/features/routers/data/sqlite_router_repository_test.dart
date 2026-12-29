@@ -51,7 +51,6 @@ void main() {
     expect(loaded.single.apiPort, 8728);
     expect(loaded.single.username, 'admin');
     expect(loaded.single.useTls, isFalse);
-    expect(loaded.single.isConnectionVerified, isFalse);
   });
 
   test('enforces unique endpoint regardless of address casing', () async {
