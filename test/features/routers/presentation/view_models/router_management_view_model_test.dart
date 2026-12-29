@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mikrotik_network_manager/features/routers/domain/entities/router_profile.dart';
+import 'package:mikrotik_network_manager/features/routers/domain/repositories/router_repository.dart';
 import 'package:mikrotik_network_manager/features/routers/presentation/view_models/router_management_view_model.dart';
 
 import '../../../../helpers/fake_router_repository.dart';
@@ -78,7 +79,7 @@ void main() {
           apiPort: '8728',
           username: 'admin',
         ),
-        throwsA(isA<FormatException>()),
+        throwsA(isA<DuplicateRouterException>()),
       );
       expect(viewModel.state.routers, hasLength(1));
     });
