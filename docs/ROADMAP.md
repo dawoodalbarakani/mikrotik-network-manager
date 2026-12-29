@@ -1,56 +1,41 @@
 # Delivery Roadmap
 
-## Phase 0 — Discovery and technical spikes
-- Confirm target RouterOS minor versions and User Manager package versions.
-- Build a compatibility matrix using real or virtual routers.
-- Test v6 classic API, v7 REST, and required User Manager operations.
-- Choose backend language after evaluating RouterOS client libraries, reliability, and maintenance.
-- Confirm deployment, tenancy, currency, and offline requirements.
+## Phase 0 — Technical discovery (current next phase)
+- Agree exact RouterOS v6/v7 minor versions and User Manager packages.
+- Run adapter spike against v6 classic API and v7 REST/classic API.
+- Verify required Hotspot and User Manager operations, including timeout/unknown-outcome behavior.
+- Compare Go and TypeScript RouterOS client options; choose based on coverage and maintenance.
+- Freeze reseller MVP policy: prepaid vs credit, stock allocation, pricing, commission.
+- Define YER precision/rounding and receipt requirements.
 
-**Exit:** written compatibility matrix, validated adapter proof-of-concept, and approved MVP scope.
+**Exit:** compatibility matrix, tested adapter proof-of-concept, backend decision record, and MVP scope approval.
 
-## Phase 1 — Foundation
-- Repository conventions, CI, architecture decision records.
-- Backend skeleton, database migrations, authentication, roles, audit.
-- Flutter shell, navigation, localization (Arabic RTL + English), responsive layouts.
+## Phase 1 — Self-hosted foundation
+- Minimal repository/CI conventions and architecture decision records.
+- Modular backend, PostgreSQL migrations, authentication, owner/staff roles, reseller hierarchy, server-side scope authorization, audit.
+- Flutter shell, Arabic RTL + English, responsive navigation.
 - Router registry and encrypted credential storage.
+- Docker Compose deployment, health checks, backup/restore baseline.
 
-**Exit:** authenticated user can register a router and run a secure connectivity test.
+**Exit:** owner creates a reseller; cross-reseller access tests pass; router can be securely registered and connection-tested.
 
 ## Phase 2 — Network and Hotspot MVP
-- RouterOS capability detection.
-- System health, interfaces, resources, uptime, and basic read-only views.
-- Hotspot servers/profiles/users/active sessions.
-- Voucher packages and batch generation.
-- Provisioning queue, idempotency, status tracking, print/export.
+Capability detection and read-only health; Hotspot discovery; voucher package rules and batch generation; owner-to-reseller allocation; print/export; idempotent provisioning and reconciliation.
 
-**Exit:** verified Hotspot voucher issuance on supported v6 and v7 test targets.
+**Exit:** verified Hotspot voucher issue and allocation on each supported RouterOS target.
 
-## Phase 3 — Sales and cashier
-- Product catalog and price lists.
-- Checkout, payments, receipts, discounts.
-- Cashbox and cashier shifts.
-- Refunds and daily sales summary.
+## Phase 3 — Reseller sales and cashier
+YER price lists; reseller-scoped catalog; prepaid checkout (credit only if approved); payments, receipts, discounts; cash shifts, refunds, balances, owner reports; immutable stock and money ledger.
 
-**Exit:** each sale reconciles with payment and voucher state; shift close is auditable.
+**Exit:** sale/payment/stock records reconcile; reseller isolation and shift close are auditable.
 
 ## Phase 4 — User Manager and accounting expansion
-- Implement only capabilities verified in the compatibility matrix.
-- User Manager users/profiles/limitations/sessions.
-- Expenses, cash movements, receivables, profit/loss summaries.
-- Reconciliation tools and exportable reports.
+Only verified User Manager capabilities; users/profiles/limitations/sessions; expenses, receivables, commissions if approved, exportable summaries.
 
-**Exit:** tested end-to-end User Manager issue/sale workflows for each supported package/version.
+**Exit:** end-to-end tested User Manager workflows for each supported package/version.
 
 ## Phase 5 — Production hardening
-- Offline queue and conflict handling.
-- Backup/restore, monitoring, deployment guides.
-- Security review, performance tests, E2E tests.
-- Packaging and release pipelines for mobile and desktop.
+Security/performance/E2E tests; backup/restore drills; monitoring; upgrade/recovery runbooks; mobile and desktop release pipelines. No offline subsystem in this release.
 
-## Not in MVP unless explicitly approved
-- Full ERP/accounting compliance.
-- Multi-tenant SaaS billing.
-- Automated router configuration beyond defined safe operations.
-- Complex network topology discovery and monitoring.
-- AI-driven network changes.
+## Out of MVP
+Offline sync; SaaS billing/control plane; full ERP/accounting compliance; arbitrary router scripting; AI-driven network changes; microservices/event streaming.
