@@ -123,7 +123,7 @@ void main() {
               '=address=192.168.89.1/24',
               '=interface=ether1',
             ]);
-            await peer.sendSentence(['!done']);
+            await peer.sendSentence(['!done', '=ret=*3']);
           },
           (port) async {
             final session = await const RouterOsV6ApiClient().connect(
@@ -145,10 +145,11 @@ void main() {
           },
         );
 
-        expect(rows, [
+        expect(rows.records, [
           {'!re': '!re', 'address': '192.168.88.1/24', 'interface': 'ether1'},
           {'!re': '!re', 'address': '192.168.89.1/24', 'interface': 'ether1'},
         ]);
+        expect(rows.done, {'!done': '!done', 'ret': '*3'});
       },
     );
 
@@ -188,6 +189,104 @@ void main() {
       },
     );
 
+    test('converts command traps into API errors', () async {
+      await expectLater(
+        _withRouter(
+          (peer) async {
+            await peer.readSentence();
+            await peer.sendSentence(['!done']);
+            expect(await peer.readSentence(), ['/system/clock/print']);
+            await peer.sendSentence([
+              '!trap',
+              '=category=0',
+              '=message=no such command or directory',
+            ]);
+            await peer.sendSentence(['!done']);
+          },
+          (port) async {
+            final session = await const RouterOsV6ApiClient().connect(
+              host: InternetAddress.loopbackIPv4.address,
+              port: port,
+              username: 'admin',
+              password: 'secret',
+              useTls: false,
+            );
+            try {
+              await session.execute('/system/clock/print');
+            } finally {
+              await session.close();
+            }
+          },
+        ),
+        throwsA(
+          isA<RouterOsException>().having(
+            (error) => error.message,
+            'message',
+            contains('no such command'),
+          ),
+        ),
+      );
+    });
+
+    test('does not report RouterOS v7 as verified by the v6 client', () async {
+      await expectLater(
+        _withRouter(
+          (peer) async {
+            await peer.readSentence();
+            await peer.sendSentence(['!done']);
+            await peer.readSentence();
+            await peer.sendSentence(['!re', '=name=Router v7']);
+            await peer.sendSentence(['!done']);
+            await peer.readSentence();
+            await peer.sendSentence(['!re', '=version=7.16.2', '=uptime=1d']);
+            await peer.sendSentence(['!done']);
+          },
+          (port) => const RouterOsV6ApiClient().testConnection(
+            host: InternetAddress.loopbackIPv4.address,
+            port: port,
+            username: 'admin',
+            password: 'secret',
+            useTls: false,
+          ),
+        ),
+        throwsA(
+          isA<RouterOsException>().having(
+            (error) => error.message,
+            'message',
+            contains('v6 only'),
+          ),
+        ),
+      );
+    });
+
+    test(
+      'rejects oversized RouterOS words before allocating their body',
+      () async {
+        await expectLater(
+          _withRouter(
+            (peer) async {
+              await peer.readSentence();
+              await peer.sendRaw([0xe1, 0, 0, 1]);
+            },
+            (port) => const RouterOsV6ApiClient().connect(
+              host: InternetAddress.loopbackIPv4.address,
+              port: port,
+              username: 'admin',
+              password: 'secret',
+              useTls: false,
+            ),
+          ),
+          throwsA(
+            isA<RouterOsException>().having(
+              (error) => error.message,
+              'message',
+              contains('word exceeds the safety limit'),
+            ),
+          ),
+        );
+      },
+    );
+
     test('rejects incomplete identity and resource replies', () async {
       await expectLater(
         _withRouter(
@@ -213,9 +312,16 @@ void main() {
   test('encodes RouterOS variable-length word boundaries', () {
     expect(RouterOsProtocol.encodeWord(''), [0]);
     expect(RouterOsProtocol.encodeWord('abc'), [3, 97, 98, 99]);
-    expect(RouterOsProtocol.encodeWord('a' * 128).take(2), [0x80, 0x80]);
-    expect(RouterOsProtocol.encodeWord('a' * 0x4000).take(3), [0xc0, 0x40, 0]);
-    expect(RouterOsProtocol.encodeWord('a' * 0x200000).take(4), [
+    expect(RouterOsProtocol.encodeWord('a'.padRight(128, 'a')).take(2), [
+      0x80,
+      0x80,
+    ]);
+    expect(RouterOsProtocol.encodeWord('a'.padRight(0x4000, 'a')).take(3), [
+      0xc0,
+      0x40,
+      0,
+    ]);
+    expect(RouterOsProtocol.encodeWord('a'.padRight(0x200000, 'a')).take(4), [
       0xe0,
       0x20,
       0,
@@ -277,6 +383,11 @@ class _RouterPeer {
 
   Future<void> sendSentence(List<String> words) async {
     socket.add([for (final word in words) ..._word(word), 0]);
+    await socket.flush();
+  }
+
+  Future<void> sendRaw(List<int> bytes) async {
+    socket.add(bytes);
     await socket.flush();
   }
 

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 abstract final class AppTransitions {
   static PageRoute<void> fadeThrough(Widget page, RouteSettings settings) {

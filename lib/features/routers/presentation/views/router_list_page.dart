@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 import '../../../../app/navigation/app_routes.dart';
@@ -65,8 +65,8 @@ class RouterListPage extends StatelessWidget {
       await EasyLoading.showSuccess(
         l10n.routerConnectionSucceeded(result.identity, result.version),
       );
-    } catch (_) {
-      await EasyLoading.showError(l10n.routerConnectionFailed);
+    } catch (error) {
+      await EasyLoading.showError('${l10n.routerConnectionFailed}: $error');
     }
   }
 

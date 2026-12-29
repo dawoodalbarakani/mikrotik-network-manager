@@ -17,6 +17,13 @@ class RouterOsSystemInfo {
   final String uptime;
 }
 
+class RouterOsCommandResult {
+  const RouterOsCommandResult({required this.records, required this.done});
+
+  final List<Map<String, String>> records;
+  final Map<String, String> done;
+}
+
 class RouterOsException implements Exception {
   const RouterOsException(this.message);
 
@@ -113,19 +120,23 @@ class RouterOsV6ApiClient {
       useTls: useTls,
     );
     try {
-      final identityRows = await session.execute(
+      final identityResult = await session.execute(
         '/system/identity/print',
         arguments: const {'.proplist': 'name'},
       );
-      final resourceRows = await session.execute(
+      final resourceResult = await session.execute(
         '/system/resource/print',
         arguments: const {'.proplist': 'version,uptime'},
       );
-      final identity = identityRows.isEmpty ? null : identityRows.first['name'];
-      final version = resourceRows.isEmpty
+      final identity = identityResult.records.isEmpty
           ? null
-          : resourceRows.first['version'];
-      final uptime = resourceRows.isEmpty ? null : resourceRows.first['uptime'];
+          : identityResult.records.first['name'];
+      final version = resourceResult.records.isEmpty
+          ? null
+          : resourceResult.records.first['version'];
+      final uptime = resourceResult.records.isEmpty
+          ? null
+          : resourceResult.records.first['uptime'];
       if (identity == null ||
           identity.isEmpty ||
           version == null ||
@@ -134,6 +145,11 @@ class RouterOsV6ApiClient {
           uptime.isEmpty) {
         throw const RouterOsException(
           'RouterOS did not return the required identity and resource fields.',
+        );
+      }
+      if (!version.startsWith('6.')) {
+        throw const RouterOsException(
+          'This client phase supports RouterOS v6 only; v7 support is separate.',
         );
       }
       return RouterOsSystemInfo(
@@ -151,6 +167,9 @@ class RouterOsProtocol {
   const RouterOsProtocol._();
 
   static const maxWordBytes = 16 * 1024 * 1024;
+  static const maxReplyBytes = 32 * 1024 * 1024;
+  static const maxReplySentences = 10000;
+  static const maxSentenceWords = 1024;
 
   static Uint8List encodeWord(String word) {
     final bytes = utf8.encode(word);
@@ -240,7 +259,7 @@ class RouterOsV6Session {
     );
   }
 
-  Future<List<Map<String, String>>> execute(
+  Future<RouterOsCommandResult> execute(
     String command, {
     Map<String, String> arguments = const {},
     List<String> queries = const [],
@@ -257,6 +276,9 @@ class RouterOsV6Session {
     if (queries.any((query) => !query.startsWith('?'))) {
       throw const RouterOsException('RouterOS query words must start with ?.');
     }
+    if (arguments.keys.any((key) => key.isEmpty || key.contains('='))) {
+      throw const RouterOsException('RouterOS argument names are invalid.');
+    }
 
     _executing = true;
     try {
@@ -267,7 +289,21 @@ class RouterOsV6Session {
       ];
       final replies = await _sendAndRead(words);
       _throwIfTrapped(replies, 'RouterOS rejected the command.');
-      return replies.where((reply) => reply.containsKey('!re')).toList();
+      final done = replies.firstWhere(
+        (reply) => reply.containsKey('!done'),
+        orElse: () => const <String, String>{},
+      );
+      if (done.isEmpty) {
+        throw const RouterOsException('RouterOS did not complete the command.');
+      }
+      return RouterOsCommandResult(
+        records: List.unmodifiable(
+          replies
+              .where((reply) => reply.containsKey('!re'))
+              .map(Map<String, String>.unmodifiable),
+        ),
+        done: Map.unmodifiable(done),
+      );
     } on TimeoutException {
       throw const RouterOsException('RouterOS API command timed out.');
     } on SocketException catch (error) {
@@ -296,9 +332,20 @@ class RouterOsV6Session {
 
   Future<List<Map<String, String>>> _readReply() async {
     final replies = <Map<String, String>>[];
+    var totalBytes = 0;
     while (true) {
       final words = await _readSentence();
       if (words.isEmpty) continue;
+      totalBytes += words.fold<int>(
+        0,
+        (total, word) => total + utf8.encode(word).length,
+      );
+      if (totalBytes > RouterOsProtocol.maxReplyBytes ||
+          replies.length >= RouterOsProtocol.maxReplySentences) {
+        throw const RouterOsException(
+          'RouterOS API reply exceeds the safety limit.',
+        );
+      }
       final reply = <String, String>{};
       for (final word in words) {
         if (word.startsWith('!')) {
@@ -322,12 +369,20 @@ class RouterOsV6Session {
 
   Future<List<String>> _readSentence() async {
     final words = <String>[];
+    var sentenceBytes = 0;
     while (true) {
       final length = await _readLength();
       if (length == 0) return words;
       if (length > RouterOsProtocol.maxWordBytes) {
         throw const RouterOsException(
           'RouterOS API word exceeds the safety limit.',
+        );
+      }
+      sentenceBytes += length;
+      if (sentenceBytes > RouterOsProtocol.maxReplyBytes ||
+          words.length >= RouterOsProtocol.maxSentenceWords) {
+        throw const RouterOsException(
+          'RouterOS API sentence exceeds the safety limit.',
         );
       }
       final bytes = Uint8List(length);
