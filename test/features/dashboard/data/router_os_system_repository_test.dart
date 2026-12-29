@@ -148,8 +148,9 @@ class _Peer {
   Future<int> _readLength() async {
     final first = await _readByte();
     if ((first & 0x80) == 0) return first;
-    if ((first & 0xc0) == 0x80)
+    if ((first & 0xc0) == 0x80) {
       return ((first & 0x3f) << 8) | await _readByte();
+    }
     if ((first & 0xe0) == 0xc0) {
       return ((first & 0x1f) << 16) |
           ((await _readByte()) << 8) |

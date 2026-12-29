@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../domain/entities/router_system_metrics.dart';
 import '../../../../app/navigation/app_routes.dart';
 import '../../../../app/widgets/app_shell.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -217,7 +218,7 @@ class _LiveMetrics extends StatelessWidget {
                 : constraints.maxWidth >= 560
                 ? 2
                 : 1;
-            final spacing = 14.0;
+            const spacing = 14.0;
             final width =
                 (constraints.maxWidth - spacing * (columns - 1)) / columns;
             return Wrap(

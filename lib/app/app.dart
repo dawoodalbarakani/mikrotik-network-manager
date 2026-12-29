@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 import '../features/dashboard/data/router_os_system_repository.dart';
 import '../features/dashboard/presentation/view_models/dashboard_view_model.dart';
+import '../features/routers/domain/entities/router_profile.dart';
 import '../features/routers/domain/repositories/router_credential_store.dart';
 import '../features/routers/domain/repositories/router_repository.dart';
 import '../features/routers/data/router_os_api_client.dart';
@@ -33,6 +35,7 @@ class MikroTikManagerApp extends StatefulWidget {
 class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
   late final RouterManagementViewModel _routerViewModel;
   late final DashboardViewModel _dashboardViewModel;
+  List<RouterProfile> _lastDashboardRouterSnapshot = const [];
 
   @override
   void initState() {
@@ -54,12 +57,30 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
       widget.routerRepository,
       RouterOsSystemRepository(apiClient, widget.routerCredentialStore),
     );
-    unawaited(_routerViewModel.loadRouters());
+    unawaited(_initializeDashboard());
+  }
+
+  Future<void> _initializeDashboard() async {
+    await _routerViewModel.loadRouters();
+    if (!mounted) return;
+    await _dashboardViewModel.load();
+    if (!mounted) return;
+    _lastDashboardRouterSnapshot = List.unmodifiable(
+      _routerViewModel.state.routers,
+    );
+    _routerViewModel.addListener(_handleRouterProfilesChanged);
+  }
+
+  void _handleRouterProfilesChanged() {
+    final routers = _routerViewModel.state.routers;
+    if (listEquals(routers, _lastDashboardRouterSnapshot)) return;
+    _lastDashboardRouterSnapshot = List.unmodifiable(routers);
     unawaited(_dashboardViewModel.load());
   }
 
   @override
   void dispose() {
+    _routerViewModel.removeListener(_handleRouterProfilesChanged);
     _routerViewModel.dispose();
     _dashboardViewModel.dispose();
     super.dispose();
