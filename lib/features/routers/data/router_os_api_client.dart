@@ -77,7 +77,7 @@ class RouterOsV6ApiClient {
               port,
               timeout: connectTimeout,
             ).timeout(connectTimeout);
-      session = RouterOsV6Session._(socket!, commandTimeout);
+      session = RouterOsV6Session._(socket, commandTimeout);
       await session._login(username, password);
       return session;
     } on TimeoutException {
