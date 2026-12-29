@@ -7,7 +7,7 @@
 - SQLite is local to each installation. No cloud sync or offline operation queue.
 - Router and business operations require an online connection.
 - Currency is YER.
-- Portable backups are encrypted; router credentials remain in platform secure storage and must be re-entered on another device.
+- Router credentials are not collected in the current onboarding flow. Once introduced, secrets must use platform secure storage and must not be included in portable backups.
 
 ## Feature-first structure
 
@@ -23,6 +23,10 @@ lib/
         view_models/
         views/
     routers/
+      data/
+      domain/
+        entities/
+        repositories/
       presentation/
         view_models/
         views/
@@ -32,22 +36,34 @@ lib/
   l10n/
 ```
 
-Add `domain/` when business rules justify it and `data/` when persistence or external I/O is introduced. Do not create empty layers preemptively.
+Add layers when a real boundary requires them; do not create empty layers preemptively.
 
 ## MVVM rules
 
 - Views are declarative: render state, handle layout, and dispatch user intent.
 - Views do not access SQLite, secure storage, or RouterOS.
 - ViewModels own presentation state and orchestration; they do not contain widget code.
+- Repositories define feature data access; concrete SQLite implementations stay in the data layer.
 - Inject dependencies through constructors at the composition root.
 - Keep state immutable and expose read-only state to views.
 - Dispose ChangeNotifier/ViewModel instances at the owning lifecycle boundary.
 - Do not add a service locator or global mutable application state.
 
+## Local database
+
+- AppDatabase owns schema creation and versioning.
+- Database file lives in the application support directory.
+- Schema version 1 contains router metadata only; passwords and other secrets are not stored in SQLite.
+- A unique SQLite index prevents duplicate case-insensitive address/API-port pairs.
+- API port range is also constrained by the database.
+- SqliteRouterRepository maps database rows to immutable domain entities.
+- Database access is injected into the repository; the ViewModel knows only the repository contract.
+- SQLite is currently initialized through sqflite_common_ffi for native Flutter targets.
+
 ## Navigation and motion
 
-- Route names are constants in `AppRoutes`.
-- Route resolution is centralized in `AppRouter`.
+- Route names are constants in AppRoutes.
+- Route resolution is centralized in AppRouter.
 - Route transitions use a short fade plus subtle vertical movement with ease-out/ease-in curves.
 - Transitions respect the platform reduced-motion preference and become immediate when animations are disabled.
 - Top-level destinations use replacement navigation to avoid duplicate tab history.
@@ -61,16 +77,18 @@ Add `domain/` when business rules justify it and `data/` when persistence or ext
 - Motion communicates navigation and state changes; it is not decorative.
 - Touch targets, focus behavior, contrast, text scaling, and RTL/LTR layouts are first-class.
 - Empty states provide a clear primary action and concise explanation.
+- Loading, storage-error, retry, and save-feedback states are part of the router workflow.
 - Never fabricate router connectivity, subscriber counts, traffic, revenue, or other operational metrics.
 
 ## Router onboarding scope
 
 - The first router workflow captures a display name, IP/hostname, RouterOS API port, and username.
-- The view model validates required fields, port range, and duplicate address/port pairs.
+- The ViewModel validates required fields and port range; SQLite enforces endpoint uniqueness.
+- Profiles are persisted and reloaded on application startup.
 - A profile is explicitly marked unverified; saving its details does not test the RouterOS API.
-- This initial iteration keeps profiles in memory for the current app session only. SQLite persistence, platform secure credential storage, and a real RouterOS API handshake are separate required implementation steps.
-- Passwords are not collected or stored until platform secure storage is integrated.
+- Password collection remains deferred until platform secure storage is integrated.
+- A real RouterOS API handshake and connection lifecycle are not implemented yet.
 
 ## Quality gates
 
-Run `flutter gen-l10n`, `dart format lib test`, `flutter analyze`, and `flutter test`. CI runs these checks on pushes and pull requests.
+Run flutter gen-l10n, dart format lib test, flutter analyze, and flutter test. CI runs these checks on pushes and pull requests.
