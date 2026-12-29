@@ -25,8 +25,9 @@ class RouterListPage extends StatelessWidget {
           actions: [
             IconButton.filledTonal(
               tooltip: l10n.addRouter,
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.addRouter),
+              onPressed: state.isLoading
+                  ? null
+                  : () => Navigator.pushNamed(context, AppRoutes.addRouter),
               icon: const Icon(Icons.add),
             ),
           ],
