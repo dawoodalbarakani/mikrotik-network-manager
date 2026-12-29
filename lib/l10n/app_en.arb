@@ -33,6 +33,7 @@
   "saveRouter": "Save router profile",
   "routerCredentialSecurityNote": "Passwords are intentionally not collected here. Credential entry will be added with platform secure storage before live connection support.",
   "routerAlreadyExists": "A router with this address and API port already exists.",
+  "routerInvalidDetails": "Review the router details and try again.",
   "routerSaveFailed": "The router profile could not be saved. Check local storage and try again.",
   "routerLoadFailed": "Router profiles could not be loaded from this device.",
   "retry": "Try again",
