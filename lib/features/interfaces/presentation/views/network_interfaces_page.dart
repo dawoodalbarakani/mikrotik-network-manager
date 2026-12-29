@@ -300,10 +300,15 @@ class _ErrorPanel extends StatelessWidget {
 }
 
 IconData _interfaceIcon(String type) {
-  if (type.contains('wireless') || type.contains('wifi'))
+  if (type.contains('wireless') || type.contains('wifi')) {
     return Icons.wifi_outlined;
-  if (type.contains('vlan')) return Icons.account_tree_outlined;
-  if (type.contains('bridge')) return Icons.device_hub_outlined;
+  }
+  if (type.contains('vlan')) {
+    return Icons.account_tree_outlined;
+  }
+  if (type.contains('bridge')) {
+    return Icons.device_hub_outlined;
+  }
   return Icons.cable_outlined;
 }
 

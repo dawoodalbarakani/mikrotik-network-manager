@@ -13,11 +13,13 @@ class RouterOsInterfaceRepository implements NetworkInterfaceRepository {
   @override
   Future<List<NetworkInterface>> fetch(RouterProfile router) async {
     final id = router.id;
-    if (id == null)
+    if (id == null) {
       throw StateError('The router must be saved before reading interfaces.');
+    }
     final password = await _credentialStore.readPassword(routerId: id);
-    if (password == null)
+    if (password == null) {
       throw StateError('Router credentials are missing from secure storage.');
+    }
 
     final session = await _client.connect(
       host: router.address,

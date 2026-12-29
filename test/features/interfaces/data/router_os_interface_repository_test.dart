@@ -140,8 +140,9 @@ class _Peer {
   final Socket socket;
   final StreamIterator<int> input;
   Future<int> byte() async {
-    if (!await input.moveNext().timeout(const Duration(seconds: 5)))
+    if (!await input.moveNext().timeout(const Duration(seconds: 5))) {
       throw StateError('closed');
+    }
     return input.current;
   }
 
@@ -150,11 +151,12 @@ class _Peer {
     if (b < 128) return b;
     if (b < 192) return ((b & 63) << 8) | await byte();
     if (b < 224) return ((b & 31) << 16) | ((await byte()) << 8) | await byte();
-    if (b < 240)
+    if (b < 240) {
       return ((b & 15) << 24) |
           ((await byte()) << 16) |
           ((await byte()) << 8) |
           await byte();
+    }
     return (await byte() << 24) |
         (await byte() << 16) |
         (await byte() << 8) |

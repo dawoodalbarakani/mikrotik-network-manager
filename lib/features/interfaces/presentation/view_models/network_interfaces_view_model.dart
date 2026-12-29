@@ -65,8 +65,9 @@ class NetworkInterfacesViewModel extends ChangeNotifier {
         isRefreshing: selected != null,
       );
       _notify();
-      if (selected != null)
+      if (selected != null) {
         await _fetch(routers.firstWhere((r) => r.id == selected), generation);
+      }
     } catch (error) {
       if (generation != _generation) return;
       _state = NetworkInterfacesState(
@@ -96,8 +97,9 @@ class NetworkInterfacesViewModel extends ChangeNotifier {
   Future<void> selectRouter(int? id) async {
     if (id == null ||
         id == _state.selectedRouterId ||
-        !_state.routers.any((r) => r.id == id))
+        !_state.routers.any((r) => r.id == id)) {
       return;
+    }
     final router = _state.routers.firstWhere((r) => r.id == id);
     final generation = ++_generation;
     _state = NetworkInterfacesState(
