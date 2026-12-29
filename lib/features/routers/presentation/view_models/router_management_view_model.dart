@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/router_profile.dart';
+import '../../domain/repositories/router_credential_store.dart';
 import '../../domain/repositories/router_repository.dart';
 
 @immutable
@@ -17,9 +18,10 @@ class RouterManagementState {
 }
 
 class RouterManagementViewModel extends ChangeNotifier {
-  RouterManagementViewModel(this._repository);
+  RouterManagementViewModel(this._repository, this._credentialStore);
 
   final RouterRepository _repository;
+  final RouterCredentialStore _credentialStore;
   RouterManagementState _state = const RouterManagementState();
 
   RouterManagementState get state => _state;
@@ -48,6 +50,7 @@ class RouterManagementViewModel extends ChangeNotifier {
     required String address,
     required String apiPort,
     required String username,
+    required String password,
   }) async {
     final normalizedName = name.trim();
     final normalizedAddress = address.trim();
@@ -71,9 +74,44 @@ class RouterManagementViewModel extends ChangeNotifier {
         username: normalizedUsername,
       ),
     );
+    final routerId = savedRouter.id;
+    if (routerId == null) {
+      throw StateError('The router repository did not return a persisted ID.');
+    }
+
+    try {
+      await _credentialStore.writePassword(
+        routerId: routerId,
+        password: password,
+      );
+    } catch (error, stackTrace) {
+      Object? rollbackFailure;
+      try {
+        await _credentialStore.deletePassword(routerId: routerId);
+      } catch (failure) {
+        rollbackFailure = failure;
+      }
+      try {
+        await _repository.remove(routerId);
+      } catch (failure) {
+        rollbackFailure ??= failure;
+      }
+      if (rollbackFailure != null) {
+        Error.throwWithStackTrace(
+          const RouterCredentialRollbackException(),
+          stackTrace,
+        );
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+
     _state = RouterManagementState(
       routers: List.unmodifiable([..._state.routers, savedRouter]),
     );
     notifyListeners();
   }
+}
+
+class RouterCredentialRollbackException implements Exception {
+  const RouterCredentialRollbackException();
 }

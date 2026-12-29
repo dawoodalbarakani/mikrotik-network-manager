@@ -30,4 +30,9 @@ class FakeRouterRepository implements RouterRepository {
     routers.add(saved);
     return saved;
   }
+
+  @override
+  Future<void> remove(int id) async {
+    routers.removeWhere((router) => router.id == id);
+  }
 }

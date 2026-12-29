@@ -21,7 +21,9 @@ class _AddRouterPageState extends State<AddRouterPage> {
   final _addressController = TextEditingController();
   final _portController = TextEditingController(text: '8728');
   final _usernameController = TextEditingController(text: 'admin');
+  final _passwordController = TextEditingController();
   bool _isSaving = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -29,6 +31,7 @@ class _AddRouterPageState extends State<AddRouterPage> {
     _addressController.dispose();
     _portController.dispose();
     _usernameController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -106,7 +109,7 @@ class _AddRouterPageState extends State<AddRouterPage> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _usernameController,
-                    textInputAction: TextInputAction.done,
+                    textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
                       labelText: l10n.routerUsername,
                       prefixIcon: const Icon(Icons.person_outline),
@@ -114,6 +117,29 @@ class _AddRouterPageState extends State<AddRouterPage> {
                     validator: (value) => value == null || value.trim().isEmpty
                         ? l10n.fieldRequired
                         : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _passwordController,
+                    obscureText: _obscurePassword,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      labelText: l10n.routerPassword,
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        tooltip: _obscurePassword
+                            ? l10n.showPassword
+                            : l10n.hidePassword,
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Container(
@@ -176,6 +202,7 @@ class _AddRouterPageState extends State<AddRouterPage> {
         address: _addressController.text,
         apiPort: _portController.text,
         username: _usernameController.text,
+        password: _passwordController.text,
       );
       if (mounted) Navigator.pop(context);
     } on DuplicateRouterException {

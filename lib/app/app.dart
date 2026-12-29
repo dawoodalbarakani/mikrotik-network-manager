@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../features/routers/domain/repositories/router_credential_store.dart';
 import '../features/routers/domain/repositories/router_repository.dart';
 import '../features/routers/presentation/view_models/router_management_view_model.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -12,10 +13,12 @@ import 'theme/app_theme.dart';
 class MikroTikManagerApp extends StatefulWidget {
   const MikroTikManagerApp({
     required this.routerRepository,
+    required this.routerCredentialStore,
     super.key,
   });
 
   final RouterRepository routerRepository;
+  final RouterCredentialStore routerCredentialStore;
 
   @override
   State<MikroTikManagerApp> createState() => _MikroTikManagerAppState();
@@ -27,7 +30,10 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
   @override
   void initState() {
     super.initState();
-    _routerViewModel = RouterManagementViewModel(widget.routerRepository);
+    _routerViewModel = RouterManagementViewModel(
+      widget.routerRepository,
+      widget.routerCredentialStore,
+    );
     unawaited(_routerViewModel.loadRouters());
   }
 

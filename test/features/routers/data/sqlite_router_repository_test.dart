@@ -76,4 +76,19 @@ void main() {
     );
     expect(await repository.getAll(), hasLength(1));
   });
+
+  test('removes metadata by its persisted ID', () async {
+    final router = await repository.add(
+      const RouterProfile(
+        name: 'Office',
+        address: '192.168.88.1',
+        apiPort: 8728,
+        username: 'admin',
+      ),
+    );
+
+    await repository.remove(router.id!);
+
+    expect(await repository.getAll(), isEmpty);
+  });
 }

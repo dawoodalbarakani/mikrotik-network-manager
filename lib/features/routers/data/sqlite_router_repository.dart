@@ -45,6 +45,15 @@ class SqliteRouterRepository implements RouterRepository {
     }
   }
 
+  @override
+  Future<void> remove(int id) async {
+    await _database.delete(
+      AppDatabase.routersTable,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   RouterProfile _fromRow(Map<String, Object?> row) {
     return RouterProfile(
       id: row['id'] as int,
