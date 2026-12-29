@@ -45,8 +45,7 @@ class AppShell extends StatelessWidget {
           if (currentRoute != AppRoutes.settings)
             IconButton(
               tooltip: l10n.settings,
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.settings),
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.settings),
               icon: const Icon(Icons.settings_outlined),
             ),
           const SizedBox(width: 8),
@@ -66,11 +65,13 @@ class AppShell extends StatelessWidget {
                   }
                 },
                 destinations: destinations
-                    .map((item) => NavigationRailDestination(
-                          icon: Icon(item.icon),
-                          selectedIcon: Icon(item.icon, fill: 1),
-                          label: Text(item.label),
-                        ))
+                    .map(
+                      (item) => NavigationRailDestination(
+                        icon: Icon(item.icon),
+                        selectedIcon: Icon(item.icon, fill: 1),
+                        label: Text(item.label),
+                      ),
+                    )
                     .toList(),
               ),
               const VerticalDivider(width: 1, thickness: 1),
@@ -82,10 +83,7 @@ class AppShell extends StatelessWidget {
                     : const Duration(milliseconds: 220),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
-                child: KeyedSubtree(
-                  key: ValueKey(currentRoute),
-                  child: body,
-                ),
+                child: KeyedSubtree(key: ValueKey(currentRoute), child: body),
               ),
             ),
           ],
@@ -102,10 +100,12 @@ class AppShell extends StatelessWidget {
                 }
               },
               destinations: destinations
-                  .map((item) => NavigationDestination(
-                        icon: Icon(item.icon),
-                        label: item.label,
-                      ))
+                  .map(
+                    (item) => NavigationDestination(
+                      icon: Icon(item.icon),
+                      label: item.label,
+                    ),
+                  )
                   .toList(),
             ),
     );

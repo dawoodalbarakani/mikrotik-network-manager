@@ -103,9 +103,7 @@ class _RouterOnboardingCard extends StatelessWidget {
                   ),
                 ),
                 Icon(
-                  hasRouters
-                      ? Icons.check_circle_outline
-                      : Icons.info_outline,
+                  hasRouters ? Icons.check_circle_outline : Icons.info_outline,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ],
@@ -118,8 +116,7 @@ class _RouterOnboardingCard extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.routers),
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.routers),
               icon: const Icon(Icons.arrow_forward_rounded),
               label: Text(l10n.manageRouters),
             ),

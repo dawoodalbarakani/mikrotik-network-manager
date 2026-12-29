@@ -15,10 +15,7 @@ Future<void> main() async {
 
   final supportDirectory = await getApplicationSupportDirectory();
   final database = await AppDatabase.open(
-    path: p.join(
-      supportDirectory.path,
-      'mikrotik_network_manager.db',
-    ),
+    path: p.join(supportDirectory.path, 'mikrotik_network_manager.db'),
   );
 
   runApp(

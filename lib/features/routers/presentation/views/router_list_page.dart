@@ -79,9 +79,7 @@ class RouterListPage extends StatelessWidget {
               horizontal: 20,
               vertical: 12,
             ),
-            leading: const CircleAvatar(
-              child: Icon(Icons.router_outlined),
-            ),
+            leading: const CircleAvatar(child: Icon(Icons.router_outlined)),
             title: Text(router.name),
             subtitle: Text(
               '${router.address}:${router.apiPort} · ${router.username}',

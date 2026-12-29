@@ -27,20 +27,14 @@ class RouterManagementViewModel extends ChangeNotifier {
   RouterManagementState get state => _state;
 
   Future<void> loadRouters() async {
-    _state = RouterManagementState(
-      routers: _state.routers,
-      isLoading: true,
-    );
+    _state = RouterManagementState(routers: _state.routers, isLoading: true);
     notifyListeners();
 
     try {
       final routers = await _repository.getAll();
       _state = RouterManagementState(routers: List.unmodifiable(routers));
     } catch (_) {
-      _state = RouterManagementState(
-        routers: _state.routers,
-        hasError: true,
-      );
+      _state = RouterManagementState(routers: _state.routers, hasError: true);
     }
     notifyListeners();
   }

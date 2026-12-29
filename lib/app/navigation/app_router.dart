@@ -16,29 +16,27 @@ abstract final class AppRouter {
   }) {
     final name = settings.name ?? AppRoutes.dashboard;
     final Widget page = switch (name) {
-      AppRoutes.dashboard => DashboardPage(
-          routerViewModel: routerViewModel,
-        ),
+      AppRoutes.dashboard => DashboardPage(routerViewModel: routerViewModel),
       AppRoutes.routers => RouterListPage(viewModel: routerViewModel),
       AppRoutes.addRouter => AddRouterPage(viewModel: routerViewModel),
       AppRoutes.subscribers => FeaturePlaceholderPage(
-          routeName: name,
-          titleBuilder: (l10n) => l10n.subscribers,
-          descriptionBuilder: (l10n) => l10n.subscribersComingSoon,
-          icon: Icons.people_outline,
-        ),
+        routeName: name,
+        titleBuilder: (l10n) => l10n.subscribers,
+        descriptionBuilder: (l10n) => l10n.subscribersComingSoon,
+        icon: Icons.people_outline,
+      ),
       AppRoutes.packages => FeaturePlaceholderPage(
-          routeName: name,
-          titleBuilder: (l10n) => l10n.packages,
-          descriptionBuilder: (l10n) => l10n.packagesComingSoon,
-          icon: Icons.inventory_2_outlined,
-        ),
+        routeName: name,
+        titleBuilder: (l10n) => l10n.packages,
+        descriptionBuilder: (l10n) => l10n.packagesComingSoon,
+        icon: Icons.inventory_2_outlined,
+      ),
       AppRoutes.settings => FeaturePlaceholderPage(
-          routeName: name,
-          titleBuilder: (l10n) => l10n.settings,
-          descriptionBuilder: (l10n) => l10n.settingsComingSoon,
-          icon: Icons.settings_outlined,
-        ),
+        routeName: name,
+        titleBuilder: (l10n) => l10n.settings,
+        descriptionBuilder: (l10n) => l10n.settingsComingSoon,
+        icon: Icons.settings_outlined,
+      ),
       _ => const _NotFoundPage(),
     };
     return AppTransitions.fadeThrough(page, settings);

@@ -10,28 +10,40 @@ void main() {
     );
   });
 
-  testWidgets('resolves the Arabic app title and RTL direction', (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      locale: Locale('ar'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: _Title(),
-    ));
+  testWidgets('resolves the Arabic app title and RTL direction', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: _Title(),
+      ),
+    );
     expect(find.text('مدير MikroTik'), findsOneWidget);
-    expect(Directionality.of(tester.element(find.text('مدير MikroTik'))),
-        TextDirection.rtl);
+    expect(
+      Directionality.of(tester.element(find.text('مدير MikroTik'))),
+      TextDirection.rtl,
+    );
   });
 
-  testWidgets('resolves the English app title and LTR direction', (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      locale: Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: _Title(),
-    ));
+  testWidgets('resolves the English app title and LTR direction', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: _Title(),
+      ),
+    );
     expect(find.text('MikroTik Manager'), findsOneWidget);
-    expect(Directionality.of(tester.element(find.text('MikroTik Manager'))),
-        TextDirection.ltr);
+    expect(
+      Directionality.of(tester.element(find.text('MikroTik Manager'))),
+      TextDirection.ltr,
+    );
   });
 }
 

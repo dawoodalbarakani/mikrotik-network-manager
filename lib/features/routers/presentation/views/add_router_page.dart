@@ -159,7 +159,9 @@ class _AddRouterPageState extends State<AddRouterPage> {
                           color: theme.colorScheme.primary,
                         ),
                         const SizedBox(width: 12),
-                        Expanded(child: Text(l10n.routerCredentialSecurityNote)),
+                        Expanded(
+                          child: Text(l10n.routerCredentialSecurityNote),
+                        ),
                       ],
                     ),
                   ),
@@ -207,21 +209,21 @@ class _AddRouterPageState extends State<AddRouterPage> {
       if (mounted) Navigator.pop(context);
     } on DuplicateRouterException {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.routerAlreadyExists)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.routerAlreadyExists)));
       }
     } on FormatException {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.routerInvalidDetails)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.routerInvalidDetails)));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.routerSaveFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.routerSaveFailed)));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);

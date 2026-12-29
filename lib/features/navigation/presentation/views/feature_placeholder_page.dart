@@ -48,11 +48,17 @@ class FeaturePlaceholderPage extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 56, color: Theme.of(context).colorScheme.primary),
+                Icon(
+                  icon,
+                  size: 56,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 const SizedBox(height: 20),
-                Text(titleBuilder(l10n),
-                    style: Theme.of(context).textTheme.headlineSmall,
-                    textAlign: TextAlign.center),
+                Text(
+                  titleBuilder(l10n),
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 12),
                 Text(descriptionBuilder(l10n), textAlign: TextAlign.center),
               ],

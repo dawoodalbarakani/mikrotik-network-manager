@@ -3,7 +3,7 @@ import 'package:mikrotik_network_manager/features/routers/domain/repositories/ro
 
 class FakeRouterRepository implements RouterRepository {
   FakeRouterRepository({List<RouterProfile> initialRouters = const []})
-      : routers = [...initialRouters];
+    : routers = [...initialRouters];
 
   final List<RouterProfile> routers;
   int _nextId = 1;

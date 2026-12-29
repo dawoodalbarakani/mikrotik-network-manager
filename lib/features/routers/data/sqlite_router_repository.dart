@@ -21,15 +21,12 @@ class SqliteRouterRepository implements RouterRepository {
   @override
   Future<RouterProfile> add(RouterProfile router) async {
     try {
-      final id = await _database.insert(
-        AppDatabase.routersTable,
-        {
-          'name': router.name,
-          'address': router.address,
-          'api_port': router.apiPort,
-          'username': router.username,
-        },
-      );
+      final id = await _database.insert(AppDatabase.routersTable, {
+        'name': router.name,
+        'address': router.address,
+        'api_port': router.apiPort,
+        'username': router.username,
+      });
       return RouterProfile(
         id: id,
         name: router.name,
