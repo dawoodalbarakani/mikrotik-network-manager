@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/navigation/app_routes.dart';
 import '../../../../app/widgets/app_shell.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../domain/repositories/router_repository.dart';
 import '../view_models/router_management_view_model.dart';
 
 class AddRouterPage extends StatefulWidget {
@@ -177,10 +178,16 @@ class _AddRouterPageState extends State<AddRouterPage> {
         username: _usernameController.text,
       );
       if (mounted) Navigator.pop(context);
-    } on FormatException {
+    } on DuplicateRouterException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.routerAlreadyExists)),
+        );
+      }
+    } on FormatException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.routerInvalidDetails)),
         );
       }
     } catch (_) {
