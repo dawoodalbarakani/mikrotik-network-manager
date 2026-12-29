@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../features/dashboard/presentation/view_models/dashboard_view_model.dart';
-import '../features/dashboard/presentation/views/dashboard_page.dart';
+
+import '../features/routers/presentation/view_models/router_management_view_model.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'navigation/app_router.dart';
 import 'navigation/app_routes.dart';
@@ -8,22 +8,23 @@ import 'theme/app_theme.dart';
 
 class MikroTikManagerApp extends StatefulWidget {
   const MikroTikManagerApp({super.key});
+
   @override
   State<MikroTikManagerApp> createState() => _MikroTikManagerAppState();
 }
 
 class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
-  late final DashboardViewModel _dashboardViewModel;
+  late final RouterManagementViewModel _routerViewModel;
 
   @override
   void initState() {
     super.initState();
-    _dashboardViewModel = DashboardViewModel();
+    _routerViewModel = RouterManagementViewModel();
   }
 
   @override
   void dispose() {
-    _dashboardViewModel.dispose();
+    _routerViewModel.dispose();
     super.dispose();
   }
 
@@ -40,7 +41,7 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
       initialRoute: AppRoutes.dashboard,
       onGenerateRoute: (settings) => AppRouter.onGenerateRoute(
         settings,
-        dashboardViewModel: _dashboardViewModel,
+        routerViewModel: _routerViewModel,
       ),
     );
   }

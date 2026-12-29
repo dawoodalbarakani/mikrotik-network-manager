@@ -1,0 +1,138 @@
+import 'package:flutter/material.dart';
+
+import '../../../../app/navigation/app_routes.dart';
+import '../../../../app/widgets/app_shell.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+import '../view_models/router_management_view_model.dart';
+
+class RouterListPage extends StatelessWidget {
+  const RouterListPage({required this.viewModel, super.key});
+  final RouterManagementViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AnimatedBuilder(
+      animation: viewModel,
+      builder: (context, _) {
+        final routers = viewModel.state.routers;
+        return AppShell(
+          title: l10n.routers,
+          currentRoute: AppRoutes.routers,
+          actions: [
+            IconButton.filledTonal(
+              tooltip: l10n.addRouter,
+              onPressed: () =>
+                  Navigator.pushNamed(context, AppRoutes.addRouter),
+              icon: const Icon(Icons.add),
+            ),
+          ],
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              final inset = constraints.maxWidth < 600 ? 20.0 : 32.0;
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: Padding(
+                    padding: EdgeInsets.all(inset),
+                    child: routers.isEmpty
+                        ? _EmptyRouters(
+                            onAdd: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.addRouter,
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: routers.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              final router = routers[index];
+                              return Card(
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 12,
+                                  ),
+                                  leading: CircleAvatar(
+                                    child: const Icon(Icons.router_outlined),
+                                  ),
+                                  title: Text(router.name),
+                                  subtitle: Text(
+                                    '${router.address}:${router.apiPort} · ${router.username}',
+                                  ),
+                                  trailing: Chip(
+                                    avatar: const Icon(
+                                      Icons.circle_outlined,
+                                      size: 12,
+                                    ),
+                                    label: Text(l10n.connectionNotVerified),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _EmptyRouters extends StatelessWidget {
+  const _EmptyRouters({required this.onAdd});
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.secondaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.router_outlined,
+                size: 42,
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              l10n.routersEmptyTitle,
+              style: theme.textTheme.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              l10n.routersEmptyDescription,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addRouter),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

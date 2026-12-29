@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mikrotik_network_manager/app/app.dart';
 
@@ -8,10 +9,50 @@ void main() {
     expect(find.text('0'), findsNothing);
   });
 
-  testWidgets('primary router action navigates to router route', (tester) async {
+  testWidgets('dashboard opens the router inventory', (tester) async {
     await tester.pumpWidget(const MikroTikManagerApp());
+    await tester.tap(find.text('Manage routers'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your routers'), findsOneWidget);
+  });
+
+  testWidgets('router inventory opens the add-router form', (tester) async {
+    await tester.pumpWidget(const MikroTikManagerApp());
+    await tester.tap(find.text('Manage routers'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add router'));
     await tester.pumpAndSettle();
-    expect(find.text('Routers'), findsWidgets);
+    expect(find.text('Router details'), findsOneWidget);
+  });
+
+  testWidgets('saving a valid router profile updates the inventory',
+      (tester) async {
+    await tester.pumpWidget(const MikroTikManagerApp());
+    await tester.tap(find.text('Manage routers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add router'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Office');
+    await tester.enterText(find.byType(TextFormField).at(1), '192.168.88.1');
+    await tester.enterText(find.byType(TextFormField).at(2), '8728');
+    await tester.enterText(find.byType(TextFormField).at(3), 'admin');
+    await tester.ensureVisible(find.text('Save router profile'));
+    await tester.tap(find.text('Save router profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Office'), findsOneWidget);
+    expect(find.text('Not tested'), findsOneWidget);
+  });
+
+  testWidgets('uses a navigation rail on wide layouts', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1200, 900));
+    await tester.view.setDevicePixelRatio(1);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MikroTikManagerApp());
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
   });
 }
