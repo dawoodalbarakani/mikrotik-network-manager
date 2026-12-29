@@ -6,111 +6,254 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mikrotik_network_manager/features/routers/data/router_os_api_client.dart';
 
 void main() {
-  group('RouterOsProtocol', () {
-    test('encodes the RouterOS variable-length boundaries', () {
-      expect(RouterOsProtocol.encodeWord(''), [0]);
-      expect(RouterOsProtocol.encodeWord('abc'), [3, 97, 98, 99]);
-      expect(RouterOsProtocol.encodeWord('a' * 128).take(2), [0x80, 0x80]);
-      expect(RouterOsProtocol.encodeWord('a' * 0x4000).take(3), [
-        0xc0,
-        0x40,
-        0,
-      ]);
-      expect(RouterOsProtocol.encodeWord('a' * 0x200000).take(4), [
-        0xe0,
-        0x20,
-        0,
-        0,
-      ]);
+  group('RouterOS v6 API client', () {
+    test(
+      'uses plaintext login for RouterOS 6.43 and reads live system data',
+      () async {
+        final result = await _withRouter(
+          (peer) async {
+            final login = await peer.readSentence();
+            expect(login, ['/login', '=name=admin', '=password=secret']);
+            peer.sendSentence(['!done']);
+
+            final identity = await peer.readSentence();
+            expect(identity, ['/system/identity/print', '=.proplist=name']);
+            peer.sendSentence(['!re', '=name=Branch Router']);
+            peer.sendSentence(['!done']);
+
+            final resource = await peer.readSentence();
+            expect(resource, [
+              '/system/resource/print',
+              '=.proplist=version,uptime',
+            ]);
+            peer.sendSentence([
+              '!re',
+              '=version=6.49.10 (stable)',
+              '=uptime=3d04:12:08',
+            ]);
+            peer.sendSentence(['!done']);
+          },
+          (port) => const RouterOsV6ApiClient().testConnection(
+            host: InternetAddress.loopbackIPv4.address,
+            port: port,
+            username: 'admin',
+            password: 'secret',
+            useTls: false,
+          ),
+        );
+
+        expect(result.identity, 'Branch Router');
+        expect(result.version, '6.49.10 (stable)');
+        expect(result.uptime, '3d04:12:08');
+      },
+    );
+
+    test(
+      'falls back to MD5 challenge response on RouterOS before 6.43',
+      () async {
+        final result = await _withRouter(
+          (peer) async {
+            final initialLogin = await peer.readSentence();
+            expect(initialLogin, ['/login', '=name=admin', '=password=secret']);
+            peer.sendSentence([
+              '!done',
+              '=ret=0123456789abcdef0123456789abcdef',
+            ]);
+
+            final challengeResponse = await peer.readSentence();
+            expect(challengeResponse, [
+              '/login',
+              '=name=admin',
+              '=response=00ebbe7c3df6b3d902bfd1f355c6e63289',
+            ]);
+            peer.sendSentence(['!done']);
+
+            expect(await peer.readSentence(), [
+              '/system/identity/print',
+              '=.proplist=name',
+            ]);
+            peer.sendSentence(['!re', '=name=Legacy Router']);
+            peer.sendSentence(['!done']);
+
+            expect(await peer.readSentence(), [
+              '/system/resource/print',
+              '=.proplist=version,uptime',
+            ]);
+            peer.sendSentence([
+              '!re',
+              '=version=6.42.12 (long-term)',
+              '=uptime=12h30m',
+            ]);
+            peer.sendSentence(['!done']);
+          },
+          (port) => const RouterOsV6ApiClient().testConnection(
+            host: InternetAddress.loopbackIPv4.address,
+            port: port,
+            username: 'admin',
+            password: 'secret',
+            useTls: false,
+          ),
+        );
+
+        expect(result.identity, 'Legacy Router');
+        expect(result.version, '6.42.12 (long-term)');
+        expect(result.uptime, '12h30m');
+      },
+    );
+
+    test(
+      'surfaces RouterOS authentication traps without issuing commands',
+      () async {
+        await expectLater(
+          _withRouter(
+            (peer) async {
+              expect(await peer.readSentence(), [
+                '/login',
+                '=name=admin',
+                '=password=wrong',
+              ]);
+              peer.sendSentence([
+                '!trap',
+                '=message=invalid user name or password (6)',
+              ]);
+              peer.sendSentence(['!done']);
+            },
+            (port) => const RouterOsV6ApiClient().testConnection(
+              host: InternetAddress.loopbackIPv4.address,
+              port: port,
+              username: 'admin',
+              password: 'wrong',
+              useTls: false,
+            ),
+          ),
+          throwsA(
+            isA<RouterOsException>().having(
+              (error) => error.message,
+              'message',
+              contains('invalid user name or password'),
+            ),
+          ),
+        );
+      },
+    );
+
+    test('rejects incomplete identity and resource replies', () async {
+      await expectLater(
+        _withRouter(
+          (peer) async {
+            await peer.readSentence();
+            peer.sendSentence(['!done']);
+            await peer.readSentence();
+            peer.sendSentence(['!done']);
+          },
+          (port) => const RouterOsV6ApiClient().testConnection(
+            host: InternetAddress.loopbackIPv4.address,
+            port: port,
+            username: 'admin',
+            password: 'secret',
+            useTls: false,
+          ),
+        ),
+        throwsA(isA<RouterOsException>()),
+      );
     });
   });
 
-  test(
-    'authenticates and reads identity and resource from a TCP router',
-    () async {
-      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      final receivedCommands = <String>[];
-      final serverDone = Completer<void>();
-      server.listen((socket) async {
-        try {
-          final input = StreamIterator<int>(socket.expand((chunk) => chunk));
-          while (true) {
-            final words = await _readSentence(input);
-            if (words.isEmpty) continue;
-            receivedCommands.add(words.first);
-            if (words.first == '/login') {
-              socket.add(_sentence(['!done']));
-            } else if (words.first == '/system/identity/print') {
-              socket.add(_sentence(['!re', '=name=Lab Router']));
-              socket.add(_sentence(['!done']));
-            } else if (words.first == '/system/resource/print') {
-              socket.add(_sentence(['!re', '=version=7.16.2', '=uptime=1d2h']));
-              socket.add(_sentence(['!done']));
-            }
-          }
-        } catch (_) {
-          serverDone.complete();
-        }
-      });
-
-      try {
-        final result = await const RouterOsApiClient().testConnection(
-          host: InternetAddress.loopbackIPv4.address,
-          port: server.port,
-          username: 'admin',
-          password: 'secret',
-          useTls: false,
-        );
-        expect(result.identity, 'Lab Router');
-        expect(result.version, '7.16.2');
-        expect(result.uptime, '1d2h');
-        expect(receivedCommands, [
-          '/login',
-          '/system/identity/print',
-          '/system/resource/print',
-        ]);
-      } finally {
-        await server.close();
-        await serverDone.future.timeout(
-          const Duration(seconds: 2),
-          onTimeout: () {},
-        );
-      }
-    },
-  );
+  test('encodes RouterOS variable-length word boundaries', () {
+    expect(RouterOsProtocol.encodeWord(''), [0]);
+    expect(RouterOsProtocol.encodeWord('abc'), [3, 97, 98, 99]);
+    expect(RouterOsProtocol.encodeWord('a' * 128).take(2), [0x80, 0x80]);
+    expect(RouterOsProtocol.encodeWord('a' * 0x4000).take(3), [0xc0, 0x40, 0]);
+    expect(RouterOsProtocol.encodeWord('a' * 0x200000).take(4), [
+      0xe0,
+      0x20,
+      0,
+      0,
+    ]);
+  });
 }
 
-Future<List<String>> _readSentence(StreamIterator<int> input) async {
-  final words = <String>[];
-  while (true) {
-    final first = await _next(input);
-    final length = (first & 0x80) == 0
-        ? first
-        : (first & 0xc0) == 0x80
-        ? ((first & 0x3f) << 8) | await _next(input)
-        : throw StateError('Unexpected test frame length.');
-    if (length == 0) return words;
-    final bytes = <int>[];
-    for (var i = 0; i < length; i++) {
-      bytes.add(await _next(input));
+Future<T> _withRouter<T>(
+  Future<void> Function(_RouterPeer peer) serve,
+  Future<T> Function(int port) connect,
+) async {
+  final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  final accepted = server.first;
+  final serverTask = accepted.then((socket) async {
+    try {
+      await serve(_RouterPeer(socket));
+    } finally {
+      socket.destroy();
     }
-    words.add(utf8.decode(bytes));
+  });
+  try {
+    final result = await connect(server.port);
+    await serverTask.timeout(const Duration(seconds: 2));
+    return result;
+  } finally {
+    await server.close();
   }
 }
-
-Future<int> _next(StreamIterator<int> input) async {
-  if (!await input.moveNext().timeout(const Duration(seconds: 2))) {
-    throw StateError('Client closed the test socket.');
-  }
-  return input.current;
-}
-
-List<int> _sentence(List<String> words) => [
-  for (final word in words) ..._word(word),
-  0,
-];
 
 List<int> _word(String word) {
   final bytes = utf8.encode(word);
+  if (bytes.length >= 0x80) throw StateError('Test fixture word is too long.');
   return [bytes.length, ...bytes];
+}
+
+class _RouterPeer {
+  _RouterPeer(this.socket)
+    : _input = StreamIterator<int>(socket.expand((c) => c));
+
+  final Socket socket;
+  final StreamIterator<int> _input;
+
+  Future<int> _byte() async {
+    if (!await _input.moveNext().timeout(const Duration(seconds: 2))) {
+      throw StateError('Client closed the socket before the test completed.');
+    }
+    return _input.current;
+  }
+
+  Future<List<String>> readSentence() async {
+    final words = <String>[];
+    while (true) {
+      final length = await readLength();
+      if (length == 0) return words;
+      words.add(utf8.decode(await readBytes(length)));
+    }
+  }
+
+  void sendSentence(List<String> words) =>
+      socket.add([for (final word in words) ..._word(word), 0]);
+
+  Future<int> readLength() async {
+    final first = await _byte();
+    if ((first & 0x80) == 0) return first;
+    if ((first & 0xc0) == 0x80) return ((first & 0x3f) << 8) | await _byte();
+    if ((first & 0xe0) == 0xc0) {
+      return ((first & 0x1f) << 16) | ((await _byte()) << 8) | await _byte();
+    }
+    if ((first & 0xf0) == 0xe0) {
+      return ((first & 0x0f) << 24) |
+          ((await _byte()) << 16) |
+          ((await _byte()) << 8) |
+          await _byte();
+    }
+    if (first == 0xf0) {
+      return ((await _byte()) << 24) |
+          ((await _byte()) << 16) |
+          ((await _byte()) << 8) |
+          await _byte();
+    }
+    throw StateError('Invalid test-client length prefix.');
+  }
+
+  Future<List<int>> readBytes(int length) async {
+    final result = <int>[];
+    for (var i = 0; i < length; i++) {
+      result.add(await _byte());
+    }
+    return result;
+  }
 }
