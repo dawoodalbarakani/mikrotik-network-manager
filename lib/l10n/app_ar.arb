@@ -1,0 +1,21 @@
+{
+  "@@locale":"ar",
+  "appTitle":"مدير MikroTik",
+  "dashboard":"لوحة التحكم",
+  "routers":"أجهزة الراوتر",
+  "subscribers":"المشتركون",
+  "packages":"الباقات",
+  "settings":"الإعدادات",
+  "welcomeTitle":"نظرة عامة على الشبكة",
+  "welcomeSubtitle":"أدر شبكة MikroTik من مكان واحد.",
+  "routerNotConfigured":"لم تتم إضافة راوتر",
+  "routerNotConfiguredDescription":"أضف جهاز MikroTik للبدء في إدارة الشبكة. يتصل التطبيق بالراوتر مباشرة دون خادم وسيط.",
+  "addRouter":"إضافة راوتر",
+  "connectionMode":"اتصال مباشر بالراوتر",
+  "connectionModeDescription":"تُحفظ بيانات اعتماد الراوتر بأمان على هذا الجهاز.",
+  "routersComingSoon":"ستتوفر إدارة أجهزة الراوتر في مرحلة تنفيذ لاحقة.",
+  "subscribersComingSoon":"ستتوفر إدارة المشتركين في مرحلة تنفيذ لاحقة.",
+  "packagesComingSoon":"ستتوفر إدارة الباقات في مرحلة تنفيذ لاحقة.",
+  "settingsComingSoon":"ستتوفر إعدادات التطبيق في مرحلة تنفيذ لاحقة.",
+  "pageNotFound":"الصفحة غير موجودة"
+}
