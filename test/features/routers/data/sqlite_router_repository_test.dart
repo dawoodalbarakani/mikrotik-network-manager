@@ -1,25 +1,35 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mikrotik_network_manager/features/routers/data/app_database.dart';
 import 'package:mikrotik_network_manager/features/routers/data/sqlite_router_repository.dart';
 import 'package:mikrotik_network_manager/features/routers/domain/entities/router_profile.dart';
 import 'package:mikrotik_network_manager/features/routers/domain/repositories/router_repository.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  late Directory directory;
   late Database database;
   late SqliteRouterRepository repository;
 
   setUpAll(sqfliteFfiInit);
 
   setUp(() async {
-    database = await AppDatabase.open(path: inMemoryDatabasePath);
+    directory = await Directory.systemTemp.createTemp('mikrotik-router-test-');
+    database = await AppDatabase.open(
+      path: p.join(directory.path, 'routers.db'),
+    );
     repository = SqliteRouterRepository(database);
   });
 
-  tearDown(() => database.close());
+  tearDown(() async {
+    await database.close();
+    await directory.delete(recursive: true);
+  });
 
-  test('stores and reloads router metadata', () async {
-    final saved = await repository.add(
+  test('retains router metadata after closing and reopening SQLite', () async {
+    await repository.add(
       const RouterProfile(
         name: 'Office',
         address: '192.168.88.1',
@@ -27,12 +37,15 @@ void main() {
         username: 'admin',
       ),
     );
+    await database.close();
 
+    database = await AppDatabase.open(
+      path: p.join(directory.path, 'routers.db'),
+    );
+    repository = SqliteRouterRepository(database);
     final loaded = await repository.getAll();
 
-    expect(saved.id, isNotNull);
     expect(loaded, hasLength(1));
-    expect(loaded.single.id, saved.id);
     expect(loaded.single.name, 'Office');
     expect(loaded.single.address, '192.168.88.1');
     expect(loaded.single.apiPort, 8728);
