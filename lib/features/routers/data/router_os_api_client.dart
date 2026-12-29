@@ -18,10 +18,35 @@ class RouterOsSystemInfo {
 }
 
 class RouterOsCommandResult {
-  const RouterOsCommandResult({required this.records, required this.done});
+  const RouterOsCommandResult({
+    required this.records,
+    required this.done,
+    required this.isEmpty,
+  });
 
   final List<Map<String, String>> records;
   final Map<String, String> done;
+
+  /// True when RouterOS 7.18+ emitted an explicit `!empty` reply.
+  final bool isEmpty;
+}
+
+abstract interface class RouterOsApiClient {
+  Future<RouterOsV6Session> connect({
+    required String host,
+    required int port,
+    required String username,
+    required String password,
+    required bool useTls,
+  });
+
+  Future<RouterOsSystemInfo> testConnection({
+    required String host,
+    required int port,
+    required String username,
+    required String password,
+    required bool useTls,
+  });
 }
 
 class RouterOsException implements Exception {
@@ -37,7 +62,7 @@ class RouterOsException implements Exception {
 ///
 /// Supports plaintext login from RouterOS 6.43 and the legacy MD5
 /// challenge-response fallback used by earlier v6 releases.
-class RouterOsV6ApiClient {
+class RouterOsV6ApiClient implements RouterOsApiClient {
   const RouterOsV6ApiClient({
     this.connectTimeout = const Duration(seconds: 8),
     this.commandTimeout = const Duration(seconds: 8),
@@ -46,6 +71,7 @@ class RouterOsV6ApiClient {
   final Duration connectTimeout;
   final Duration commandTimeout;
 
+  @override
   Future<RouterOsV6Session> connect({
     required String host,
     required int port,
@@ -105,61 +131,184 @@ class RouterOsV6ApiClient {
     }
   }
 
+  @override
   Future<RouterOsSystemInfo> testConnection({
     required String host,
     required int port,
     required String username,
     required String password,
     required bool useTls,
-  }) async {
-    final session = await connect(
-      host: host,
-      port: port,
-      username: username,
-      password: password,
-      useTls: useTls,
+  }) => _testRouterConnection(
+    this,
+    host: host,
+    port: port,
+    username: username,
+    password: password,
+    useTls: useTls,
+    expectedMajorVersion: 6,
+  );
+}
+
+/// RouterOS v7 client. The binary API framing and authenticated session are
+/// shared with v6; v7-specific reply handling includes the `!empty` marker
+/// introduced in RouterOS 7.18.
+class RouterOsV7ApiClient implements RouterOsApiClient {
+  const RouterOsV7ApiClient({
+    this.connectTimeout = const Duration(seconds: 8),
+    this.commandTimeout = const Duration(seconds: 8),
+  });
+
+  final Duration connectTimeout;
+  final Duration commandTimeout;
+
+  RouterOsV6ApiClient get _transport => RouterOsV6ApiClient(
+    connectTimeout: connectTimeout,
+    commandTimeout: commandTimeout,
+  );
+
+  @override
+  Future<RouterOsV6Session> connect({
+    required String host,
+    required int port,
+    required String username,
+    required String password,
+    required bool useTls,
+  }) => _transport.connect(
+    host: host,
+    port: port,
+    username: username,
+    password: password,
+    useTls: useTls,
+  );
+
+  @override
+  Future<RouterOsSystemInfo> testConnection({
+    required String host,
+    required int port,
+    required String username,
+    required String password,
+    required bool useTls,
+  }) => _testRouterConnection(
+    this,
+    host: host,
+    port: port,
+    username: username,
+    password: password,
+    useTls: useTls,
+    expectedMajorVersion: 7,
+  );
+}
+
+/// Version-aware client used by the application until the router's version is
+/// known. It accepts supported v6 and v7 releases without probing twice.
+class RouterOsAutoApiClient implements RouterOsApiClient {
+  const RouterOsAutoApiClient({
+    this.connectTimeout = const Duration(seconds: 8),
+    this.commandTimeout = const Duration(seconds: 8),
+  });
+
+  final Duration connectTimeout;
+  final Duration commandTimeout;
+
+  RouterOsV6ApiClient get _transport => RouterOsV6ApiClient(
+    connectTimeout: connectTimeout,
+    commandTimeout: commandTimeout,
+  );
+
+  @override
+  Future<RouterOsV6Session> connect({
+    required String host,
+    required int port,
+    required String username,
+    required String password,
+    required bool useTls,
+  }) => _transport.connect(
+    host: host,
+    port: port,
+    username: username,
+    password: password,
+    useTls: useTls,
+  );
+
+  @override
+  Future<RouterOsSystemInfo> testConnection({
+    required String host,
+    required int port,
+    required String username,
+    required String password,
+    required bool useTls,
+  }) => _testRouterConnection(
+    this,
+    host: host,
+    port: port,
+    username: username,
+    password: password,
+    useTls: useTls,
+  );
+}
+
+Future<RouterOsSystemInfo> _testRouterConnection(
+  RouterOsApiClient client, {
+  required String host,
+  required int port,
+  required String username,
+  required String password,
+  required bool useTls,
+  int? expectedMajorVersion,
+}) async {
+  final session = await client.connect(
+    host: host,
+    port: port,
+    username: username,
+    password: password,
+    useTls: useTls,
+  );
+  try {
+    final identityResult = await session.execute(
+      '/system/identity/print',
+      arguments: const {'.proplist': 'name'},
     );
-    try {
-      final identityResult = await session.execute(
-        '/system/identity/print',
-        arguments: const {'.proplist': 'name'},
+    final resourceResult = await session.execute(
+      '/system/resource/print',
+      arguments: const {'.proplist': 'version,uptime'},
+    );
+    final identity = identityResult.records.isEmpty
+        ? null
+        : identityResult.records.first['name'];
+    final version = resourceResult.records.isEmpty
+        ? null
+        : resourceResult.records.first['version'];
+    final uptime = resourceResult.records.isEmpty
+        ? null
+        : resourceResult.records.first['uptime'];
+    if (identity == null ||
+        identity.isEmpty ||
+        version == null ||
+        version.isEmpty ||
+        uptime == null ||
+        uptime.isEmpty) {
+      throw const RouterOsException(
+        'RouterOS did not return the required identity and resource fields.',
       );
-      final resourceResult = await session.execute(
-        '/system/resource/print',
-        arguments: const {'.proplist': 'version,uptime'},
-      );
-      final identity = identityResult.records.isEmpty
-          ? null
-          : identityResult.records.first['name'];
-      final version = resourceResult.records.isEmpty
-          ? null
-          : resourceResult.records.first['version'];
-      final uptime = resourceResult.records.isEmpty
-          ? null
-          : resourceResult.records.first['uptime'];
-      if (identity == null ||
-          identity.isEmpty ||
-          version == null ||
-          version.isEmpty ||
-          uptime == null ||
-          uptime.isEmpty) {
-        throw const RouterOsException(
-          'RouterOS did not return the required identity and resource fields.',
-        );
-      }
-      if (!version.startsWith('6.')) {
-        throw const RouterOsException(
-          'This client phase supports RouterOS v6 only; v7 support is separate.',
-        );
-      }
-      return RouterOsSystemInfo(
-        identity: identity,
-        version: version,
-        uptime: uptime,
-      );
-    } finally {
-      await session.close();
     }
+    final majorVersion = int.tryParse(version.split('.').first);
+    if (expectedMajorVersion != null && majorVersion != expectedMajorVersion) {
+      throw RouterOsException(
+        'This client supports RouterOS v$expectedMajorVersion only.',
+      );
+    }
+    if (expectedMajorVersion == null &&
+        majorVersion != 6 &&
+        majorVersion != 7) {
+      throw RouterOsException('Unsupported RouterOS version: $version.');
+    }
+    return RouterOsSystemInfo(
+      identity: identity,
+      version: version,
+      uptime: uptime,
+    );
+  } finally {
+    await session.close();
   }
 }
 
@@ -297,6 +446,7 @@ class RouterOsV6Session {
         throw const RouterOsException('RouterOS did not complete the command.');
       }
       return RouterOsCommandResult(
+        isEmpty: replies.any((reply) => reply.containsKey('!empty')),
         records: List.unmodifiable(
           replies
               .where((reply) => reply.containsKey('!re'))
@@ -358,6 +508,8 @@ class RouterOsV6Session {
         }
       }
       replies.add(reply);
+      // RouterOS 7.18+ may emit !empty before !done for an empty result.
+      // Keep reading until !done so the next command remains in sync.
       if (reply.containsKey('!fatal')) {
         throw RouterOsException(
           reply['message'] ?? 'RouterOS closed the API session.',
