@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../../../../app/navigation/app_routes.dart';
 import '../../../../l10n/generated/app_localizations.dart';
