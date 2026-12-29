@@ -1,61 +1,60 @@
-# Delivery Roadmap — Reseller / Self-hosted / SQLite
+# Delivery Roadmap — Single Business / Direct Router / SQLite
 
-## Phase 0 — Technical proof and scope lock
-- Confirm RouterOS minor versions and User Manager package variants.
-- Test v6 classic API, v7 REST/classic API, and required User Manager operations.
-- Run a SQLite concurrency and backup/restore proof on the target host filesystem.
-- Confirm reseller hierarchy, voucher allocation, commission policy, YER rounding/display.
-- Choose backend language and packaging from the smallest working proof of concept.
+## Phase 0 — Prove direct connectivity and local storage
+- Verify direct app-to-router connectivity from target platforms.
+- Test RouterOS v6 classic API and RouterOS v7 REST/classic API.
+- Confirm Hotspot read/write operations and User Manager package boundaries.
+- Test SQLite migrations, backup validation, restore, and credential secure storage.
+- Confirm YER precision/rounding and voucher formats.
 
-**Exit:** compatibility matrix, adapter proof, SQLite backup/restore proof, approved MVP rules.
+**Exit:** compatibility matrix, direct connection proof on target platforms, and validated local backup/restore.
 
-## Phase 1 — Foundation and access control
-- Flutter shell with Arabic RTL and English.
-- One self-hosted backend, SQLite migrations, WAL.
-- Authentication, owner/admin roles, reseller tree, scoped authorization, audit.
-- Router registry and encrypted credential storage.
-- On-demand backup, integrity validation, restore procedure.
+## Phase 1 — App foundation
+- Flutter app shell with Arabic RTL and English.
+- Local SQLite schema and migrations.
+- Owner/staff roles and local audit.
+- Router registry and OS secure credential storage.
+- Backup/restore and app settings.
 
-**Exit:** owner creates reseller accounts; cross-scope tests pass; backup restores successfully.
+**Exit:** app runs without any backend and can securely test a router connection.
 
 ## Phase 2 — Router and Hotspot
 - RouterOS version/capability detection.
 - Read-only health and interface views.
 - Hotspot servers, profiles, users, active sessions.
-- Voucher package setup, batch generation, provisioning, print/export.
-- Explicit failed/unknown router operation handling and reconciliation.
+- Voucher packages, batch generation, provisioning, print/export.
+- Unknown write outcome and safe retry/reconciliation.
 
-**Exit:** voucher provisioning verified on supported v6/v7 targets; retry does not duplicate users.
+**Exit:** Hotspot voucher workflows verified on supported v6/v7 devices from the app directly.
 
-## Phase 3 — Reseller sales
-- Allocate voucher batches to branches/resellers.
-- YER checkout, receipts, payments, approved discounts.
-- Cashbox, cashier shifts, shift close.
-- Reseller and branch sales summaries.
-- Commission/settlement only after policy approval.
+## Phase 3 — Sales and cashier
+- YER checkout, receipts, payments, discounts if required.
+- Cashbox and cashier shifts.
+- Refunds and daily summaries.
+- Local expense and cash movement records.
 
-**Exit:** sale, payment, allocation, and voucher status reconcile; scope tests pass.
+**Exit:** sale/payment/voucher states reconcile and local audit is complete.
 
-## Phase 4 — User Manager and mini-accounting
-- Implement only User Manager operations verified by compatibility matrix.
-- Expenses, cash movements, refunds, and receivables if required.
-- Derived sales/cash reports and export.
-- Scheduled backup retention and restore-drill checklist.
+## Phase 4 — User Manager
+- Add only operations verified against exact package/version combinations.
+- User Manager users, profiles, limitations, and sessions as supported.
+- Exportable operational reports.
 
-**Exit:** User Manager workflows and financial reconciliation pass.
+**Exit:** tested User Manager flows on each declared supported target.
 
-## Phase 5 — Production hardening and releases
-- Security review, load tests, operational monitoring.
-- Scheduled backups, retention, checksums, restore drills.
-- Self-host installation, update, rollback documentation.
-- Mobile and desktop packaging/release pipelines.
-- Support matrix and troubleshooting guide.
+## Phase 5 — Release hardening
+- Platform secure-storage and network security review.
+- SQLite backup/restore drills and corruption tests.
+- Mobile/desktop packaging, signing, update and rollback.
+- Installation and router firewall/VPN setup documentation.
+- Supported RouterOS/platform matrix.
 
-**Exit:** reproducible install, upgrade, restore, and release acceptance.
+**Exit:** reproducible installation and verified direct router workflows.
 
 ## Deferred unless explicitly approved
-- Offline sales and voucher synchronization.
-- Multi-organization SaaS and subscription billing.
-- PostgreSQL or any second database.
-- Microservices, broker, distributed cache.
-- Full ERP/accounting compliance and unrestricted router automation.
+- Backend/cloud service.
+- Multi-device live synchronization or shared database.
+- Reseller/distributor hierarchy.
+- Offline queue and background sync.
+- PostgreSQL, microservices, broker, or distributed cache.
+- Full ERP/accounting compliance.
