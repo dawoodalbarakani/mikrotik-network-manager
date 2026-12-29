@@ -77,9 +77,7 @@ class RouterManagementViewModel extends ChangeNotifier {
       );
       notifyListeners();
     } on DuplicateRouterException {
-      throw const FormatException(
-        'A router with this address and API port already exists.',
-      );
+      throw const DuplicateRouterException();
     }
   }
 }
