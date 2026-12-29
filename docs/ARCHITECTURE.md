@@ -22,7 +22,7 @@ There is no application backend, cloud service, or proxy between the app and rou
 - Voucher: generation, provisioning, status, printing/export.
 - Sales: YER checkout, receipts, payments, cash shifts, refunds, expenses.
 - Reports: local queries over SQLite.
-- Backup: SQLite backup, validation, restore, and export.
+- Backup: consistent SQLite snapshot, encrypted portable package, validation, import/export, and safe restore.
 
 ## Direct connection behavior
 - The app connects to the configured router address directly from the device.
@@ -57,14 +57,38 @@ No organizations, tenants, reseller_accounts, distributor hierarchy, or commissi
 ## Credential storage
 Store router passwords/API secrets in OS secure storage, not ordinary SQLite columns. SQLite stores only a reference/key identifier and non-secret connection metadata. Provide clear re-authentication behavior if a secret is missing or secure storage is reset.
 
-## Backup and restore
-1. Use the SQLite online backup API or a safe closed/quiesced snapshot.
-2. Validate the backup using integrity_check and checksum.
-3. Include app/schema version and timestamp in metadata.
-4. Restore to a temporary file first; validate before replacing the active DB.
-5. Preserve the previous DB until restored data passes validation.
-6. Explain that backup transfer between devices is snapshot migration, not synchronization.
-7. Never claim backup/restore success until checks complete.
+## Backup and restore architecture
+### Portable backup package
+- Use a documented, versioned file format (proposed extension: `.mtnmbackup`).
+- Package a consistent SQLite snapshot with a small manifest. The manifest records format version, app version, schema version, creation timestamp (UTC), database identifier, and checksum/size metadata.
+- Encrypt the complete exported package with authenticated encryption. Use a user-provided recovery passphrase and a password-based KDF so the file can be decrypted on a different device. The final cipher and KDF parameters must be selected from maintained Flutter-compatible implementations during the Phase 0 spike.
+- Never include RouterOS passwords, API tokens, or other secrets stored in platform secure storage. These credentials are re-entered on the destination device.
+
+### Export flow
+1. Require an authenticated owner/admin session and show what data is included.
+2. Create a transactionally consistent SQLite snapshot using the online backup API or a safe quiesced snapshot; account for WAL.
+3. Run integrity checks and calculate a checksum over the snapshot.
+4. Build the versioned package and encrypt it; ask the user to confirm and retain the recovery passphrase separately.
+5. Save via the platform file picker/share sheet to a user-selected destination.
+6. Report success only after the exported file is confirmed written and package verification succeeds.
+
+### Import and restore flow
+1. User selects a backup file using the platform file picker.
+2. Validate the package header/format and request its recovery passphrase.
+3. Authenticate/decrypt the package; reject wrong passphrases, tampering, truncation, and unsupported format versions.
+4. Check app/schema compatibility. Permit restore into the same schema or a supported forward migration; reject newer/incompatible schemas without modifying active data.
+5. Restore the database to a temporary local file, run SQLite integrity and domain-level validation, and verify manifest metadata/checksum.
+6. Display source backup time and destination database state; warn that restore replaces the current database and does not merge records.
+7. Require explicit owner/admin confirmation. Preserve the existing DB, close active handles, and replace atomically where platform filesystem semantics permit.
+8. Reopen the DB, verify it, then mark restore successful. If replacement or verification fails, recover the preserved prior DB.
+9. Prompt the owner to re-enter/reconnect router credentials because device secure storage is intentionally not portable.
+
+### Cross-device semantics
+- Each device has an independent local database.
+- Export/import is an explicit, user-initiated point-in-time snapshot transfer.
+- Restoring on device B replaces B's current database with the selected snapshot; it does not merge B's changes with device A.
+- If both devices have newer changes, the user must select the authoritative backup. No silent conflict resolution, background sync, cloud storage, or shared live database is provided.
+- File transfer is through user-controlled mechanisms (USB, local file transfer, trusted messaging/storage chosen by the user); the app does not operate a transfer server.
 
 ## Security and permissions
 - Local staff roles gate app screens and business actions.
@@ -73,13 +97,14 @@ Store router passwords/API secrets in OS secure storage, not ordinary SQLite col
 - Use a dedicated least-privilege RouterOS account; avoid storing credentials in logs or exported reports.
 - A user with full device/filesystem access may bypass local app-level permissions; do not represent them as server-enforced security.
 - Audit router writes, voucher issue/void, refunds, role changes, and backup/restore locally.
+- Treat backup packages as sensitive. Use authenticated encryption, never log passphrases or key material, and do not claim that file encryption protects a compromised/unlocked destination device.
 
 ## Quality gates
 - Unit tests for state transitions, money calculations, validation, and permissions.
 - Adapter contract tests for RouterOS v6/v7.
 - Integration tests against real or virtual RouterOS devices.
-- SQLite migration, backup, corruption rejection, and restore tests.
-- Platform tests for secure credential storage and direct network connectivity.
+- SQLite migration, consistent snapshot, encryption/authentication, corruption rejection, cross-device import, restore rollback, and schema-compatibility tests.
+- Platform tests for secure credential storage, file picker/share flows, atomic replacement behavior, and direct network connectivity.
 
 ## Explicit non-goals
 No backend, cloud service, multi-tenant SaaS, reseller hierarchy, offline queue, sync engine, PostgreSQL, microservices, or arbitrary RouterOS scripting.
