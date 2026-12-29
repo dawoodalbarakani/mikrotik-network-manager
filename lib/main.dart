@@ -1,7 +1,27 @@
 import 'package:flutter/material.dart';
-import 'app/app.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-void main() {
+import 'app/app.dart';
+import 'features/routers/data/app_database.dart';
+import 'features/routers/data/sqlite_router_repository.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MikroTikManagerApp());
+  sqfliteFfiInit();
+
+  final supportDirectory = await getApplicationSupportDirectory();
+  final database = await AppDatabase.open(
+    path: p.join(
+      supportDirectory.path,
+      'mikrotik_network_manager.db',
+    ),
+  );
+
+  runApp(
+    MikroTikManagerApp(
+      routerRepository: SqliteRouterRepository(database),
+    ),
+  );
 }
