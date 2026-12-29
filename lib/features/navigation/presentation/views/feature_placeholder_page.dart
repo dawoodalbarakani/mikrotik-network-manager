@@ -24,18 +24,21 @@ class FeaturePlaceholderPage extends StatelessWidget {
     const routes = [
       AppRoutes.dashboard,
       AppRoutes.routers,
+      AppRoutes.interfaces,
       AppRoutes.subscribers,
       AppRoutes.packages,
     ];
     final labels = [
       l10n.dashboard,
       l10n.routers,
+      l10n.networkInterfaces,
       l10n.subscribers,
       l10n.packages,
     ];
     const icons = [
       Icons.dashboard_outlined,
       Icons.router_outlined,
+      Icons.cable_outlined,
       Icons.people_outline,
       Icons.inventory_2_outlined,
     ];

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../features/dashboard/presentation/view_models/dashboard_view_model.dart';
 import '../../features/dashboard/presentation/views/dashboard_page.dart';
+import '../../features/interfaces/presentation/view_models/network_interfaces_view_model.dart';
+import '../../features/interfaces/presentation/views/network_interfaces_page.dart';
 import '../../features/navigation/presentation/views/feature_placeholder_page.dart';
 import '../../features/routers/presentation/view_models/router_management_view_model.dart';
 import '../../features/routers/presentation/views/add_router_page.dart';
@@ -16,11 +18,15 @@ abstract final class AppRouter {
     RouteSettings settings, {
     required RouterManagementViewModel routerViewModel,
     required DashboardViewModel dashboardViewModel,
+    required NetworkInterfacesViewModel interfacesViewModel,
   }) {
     final name = settings.name ?? AppRoutes.dashboard;
     final Widget page = switch (name) {
       AppRoutes.dashboard => DashboardPage(viewModel: dashboardViewModel),
       AppRoutes.routers => RouterListPage(viewModel: routerViewModel),
+      AppRoutes.interfaces => NetworkInterfacesPage(
+        viewModel: interfacesViewModel,
+      ),
       AppRoutes.addRouter => AddRouterPage(viewModel: routerViewModel),
       AppRoutes.subscribers => FeaturePlaceholderPage(
         routeName: name,

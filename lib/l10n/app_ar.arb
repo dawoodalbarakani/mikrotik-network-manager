@@ -92,5 +92,22 @@
   "liveMetricsUnavailable": "بيانات النظام المباشرة غير متاحة. تحقق من الاتصال بالراوتر والصلاحيات.",
   "noRouterDashboardTitle": "أضف راوتراً لعرض شبكتك",
   "noRouterDashboardDescription": "ستظهر بيانات النظام هنا بعد نجاح الاتصال المباشر براوتر MikroTik محفوظ.",
-  "hardwarePlatform": "المنصة"
+  "hardwarePlatform": "المنصة",
+  "networkInterfaces": "واجهات الشبكة",
+  "refreshInterfaces": "تحديث الواجهات",
+  "interfacesSubtitle": "حالة الواجهات وحركة المرور الفعلية للراوتر المحدد، بوضع القراءة فقط.",
+  "interfacesCount": "عدد الواجهات: {count}",
+  "@interfacesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noInterfacesFound": "لم يُرجع الراوتر أي واجهات.",
+  "running": "تعمل",
+  "notRunning": "لا تعمل",
+  "disabled": "معطّلة",
+  "rx": "استقبال RX",
+  "tx": "إرسال TX"
 }

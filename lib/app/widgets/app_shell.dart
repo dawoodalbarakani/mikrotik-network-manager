@@ -21,6 +21,7 @@ class AppShell extends StatelessWidget {
   static const _routes = [
     AppRoutes.dashboard,
     AppRoutes.routers,
+    AppRoutes.interfaces,
     AppRoutes.subscribers,
     AppRoutes.packages,
   ];
@@ -30,10 +31,11 @@ class AppShell extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= 840;
-    final selectedIndex = _routes.indexOf(currentRoute).clamp(0, 3);
+    final selectedIndex = _routes.indexOf(currentRoute).clamp(0, 4);
     final destinations = [
       _Destination(Icons.dashboard_outlined, l10n.dashboard),
       _Destination(Icons.router_outlined, l10n.routers),
+      _Destination(Icons.cable_outlined, l10n.networkInterfaces),
       _Destination(Icons.people_outline, l10n.subscribers),
       _Destination(Icons.inventory_2_outlined, l10n.packages),
     ];
