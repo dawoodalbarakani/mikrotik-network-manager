@@ -7,6 +7,7 @@ import '../view_models/router_management_view_model.dart';
 
 class AddRouterPage extends StatefulWidget {
   const AddRouterPage({required this.viewModel, super.key});
+
   final RouterManagementViewModel viewModel;
 
   @override
@@ -19,6 +20,7 @@ class _AddRouterPageState extends State<AddRouterPage> {
   final _addressController = TextEditingController();
   final _portController = TextEditingController(text: '8728');
   final _usernameController = TextEditingController(text: 'admin');
+  bool _isSaving = false;
 
   @override
   void dispose() {
@@ -118,13 +120,17 @@ class _AddRouterPageState extends State<AddRouterPage> {
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: theme.colorScheme.outlineVariant),
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.shield_outlined,
-                            color: theme.colorScheme.primary),
+                        Icon(
+                          Icons.shield_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(child: Text(l10n.routerCredentialSecurityNote)),
                       ],
@@ -134,10 +140,18 @@ class _AddRouterPageState extends State<AddRouterPage> {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: _save,
+                      onPressed: _isSaving ? null : _save,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        child: Text(l10n.saveRouter),
+                        child: _isSaving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(l10n.saveRouter),
                       ),
                     ),
                   ),
@@ -150,21 +164,33 @@ class _AddRouterPageState extends State<AddRouterPage> {
     );
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate() || _isSaving) return;
+    setState(() => _isSaving = true);
     final l10n = AppLocalizations.of(context)!;
+
     try {
-      widget.viewModel.addRouter(
+      await widget.viewModel.addRouter(
         name: _nameController.text,
         address: _addressController.text,
         apiPort: _portController.text,
         username: _usernameController.text,
       );
-      Navigator.pop(context);
+      if (mounted) Navigator.pop(context);
     } on FormatException {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.routerAlreadyExists)),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.routerAlreadyExists)),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.routerSaveFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 }
