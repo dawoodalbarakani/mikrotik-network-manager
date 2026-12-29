@@ -44,7 +44,7 @@ class _MikroTikManagerAppState extends State<MikroTikManagerApp> {
     _routerViewModel = RouterManagementViewModel(
       widget.routerRepository,
       widget.routerCredentialStore,
-      connectionTester: const RouterOsConnectionTester(RouterOsV6ApiClient()),
+      connectionTester: const RouterOsConnectionTester(RouterOsAutoApiClient()),
     );
     unawaited(_routerViewModel.loadRouters());
   }
