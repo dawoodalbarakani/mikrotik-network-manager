@@ -69,7 +69,9 @@ void main() {
     await tester.enterText(fields.at(2), '8728');
     await tester.enterText(fields.at(3), 'admin');
     await tester.enterText(fields.at(4), 'router-secret');
-    await tester.tap(find.text('Save router profile'));
+    final saveButton = find.text('Save router profile');
+    await tester.ensureVisible(saveButton);
+    await tester.tap(saveButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Office'), findsOneWidget);
