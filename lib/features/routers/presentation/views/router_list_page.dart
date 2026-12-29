@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/navigation/app_routes.dart';
 import '../../../../app/widgets/app_shell.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../domain/entities/router_profile.dart';
 import '../view_models/router_management_view_model.dart';
 
 class RouterListPage extends StatelessWidget {
@@ -51,7 +52,7 @@ class RouterListPage extends StatelessWidget {
   Widget _buildContent(
     BuildContext context,
     RouterManagementState state,
-    List routers,
+    List<RouterProfile> routers,
     AppLocalizations l10n,
   ) {
     if (state.isLoading && routers.isEmpty) {
