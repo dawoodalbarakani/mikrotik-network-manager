@@ -28,8 +28,8 @@ class RouterManagementViewModel extends ChangeNotifier {
   RouterManagementViewModel(
     this._repository,
     this._credentialStore, {
-    RouterConnectionTester? connectionTester,
-  }) : _connectionTester = connectionTester;
+    this._connectionTester,
+  });
 
   final RouterRepository _repository;
   final RouterCredentialStore _credentialStore;

@@ -11,6 +11,6 @@ class DashboardState {
 }
 
 class DashboardViewModel extends ChangeNotifier {
-  DashboardState _state = const DashboardState();
+  final DashboardState _state = const DashboardState();
   DashboardState get state => _state;
 }

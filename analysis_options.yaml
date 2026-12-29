@@ -3,3 +3,7 @@ linter:
   rules:
     avoid_print: true
     prefer_const_declarations: true
+
+analyzer:
+  exclude:
+    - lib/l10n/generated/**
