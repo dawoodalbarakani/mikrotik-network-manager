@@ -4,7 +4,7 @@ import 'router_os_api_client.dart';
 
 class RouterOsConnectionTester implements RouterConnectionTester {
   const RouterOsConnectionTester(this._client);
-  final RouterOsV6ApiClient _client;
+  final RouterOsApiClient _client;
 
   @override
   Future<RouterConnectionInfo> test(
