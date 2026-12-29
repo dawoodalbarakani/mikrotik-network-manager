@@ -1,65 +1,62 @@
 # Initial Architecture
 
 ## High-level shape
-
 ```text
-Flutter apps (Android / iOS / Windows / macOS / Linux)
-        |
+Flutter clients (Android / iOS / Windows / macOS / Linux)
         | HTTPS + authenticated API
         v
-Modular backend
-  ├─ Identity & RBAC
-  ├─ Router registry
-  ├─ RouterOS adapters (v6 API / v7 REST + API)
-  ├─ Hotspot service
-  ├─ User Manager service
-  ├─ Voucher service
-  ├─ Sales & accounting service
-  ├─ Reporting
-  └─ Audit + reconciliation worker
+Self-hosted modular monolith
+  - Identity, roles & reseller scope
+  - Reseller accounts & ledger
+  - Router registry
+  - RouterOS adapters (v6 classic API / v7 REST + API)
+  - Hotspot / User Manager (capability-gated)
+  - Voucher inventory & provisioning
+  - Sales, payments & cash shifts (YER)
+  - Reporting / Audit / reconciliation
         |
-        ├─ PostgreSQL
-        └─ RouterOS devices (management network only)
+        +-- PostgreSQL
+        +-- RouterOS devices on controlled management network
 ```
+
+## Deployment
+One backend process and PostgreSQL via Docker Compose. A reverse proxy terminates TLS; router management ports remain private. No offline client database, sync worker, or SaaS control plane in MVP. Include health/readiness, persistent volumes, environment-based secrets, backup/restore, and documented upgrades.
 
 ## Module boundaries
-- Router registry owns router metadata and encrypted connection references.
-- RouterOS adapters expose normalized operations and capability metadata; they do not contain business rules.
-- Hotspot and User Manager modules own their domain-specific operations.
-- Voucher service coordinates package rules, generation, provisioning state, and reconciliation.
-- Sales module owns sale, payment, refund, expense, and cashier-shift records.
-- Reporting reads normalized domain records; it does not mutate them.
-- Audit module records actor, action, target, timestamp, outcome, and safe metadata.
+- Identity: users, sessions, roles, authentication.
+- Reseller: hierarchy, assignments, scoped access.
+- Ledger: immutable money and stock movements; balances are derived.
+- Router registry: metadata and encrypted connection references.
+- RouterOS adapters: normalized protocol operations and capabilities, no business rules.
+- Hotspot and User Manager: separate domain operations.
+- Voucher: generation, stock ownership, provisioning, reconciliation.
+- Sales: sale, payment, refund, cash shift.
+- Reporting: read-only projections.
+- Audit: actor, action, target, timestamp, outcome, redacted metadata.
+
+## Reseller authorization
+Scope every business record to an owner and, where relevant, reseller. Derive scope server-side from the authenticated principal. Apply checks in service/repository queries and test direct-object-ID access across sibling resellers. UI is not the security boundary.
 
 ## Router adapter contract (conceptual)
-- `connect()`, `detectCapabilities()`, `getSystemIdentity()`, `getHealth()`
-- `listHotspotServers()`, `listHotspotProfiles()`, `listHotspotUsers()`, `listActiveSessions()`
-- `createHotspotUser()`, `disableHotspotUser()`, `removeHotspotUser()`
-- User Manager methods are exposed only when the detected package/version advertises and passes a capability check.
-- Every write accepts an idempotency key and returns a structured result; timeouts are treated as unknown outcomes until reconciled.
+- connect, detectCapabilities, getSystemIdentity, getHealth
+- listHotspotServers, listHotspotProfiles, listHotspotUsers, listActiveSessions
+- createHotspotUser, disableHotspotUser, removeHotspotUser
+- User Manager operations only when detected package/version passes compatibility checks.
+- Every write has an idempotency key and structured result. Timeout after write means unknown outcome until reconciled.
+- No arbitrary RouterOS command execution for ordinary clients.
 
-## Voucher state machine
+## Voucher and stock lifecycle
+Separate stock ownership, router provisioning, and commercial sale status.
 ```text
-draft -> queued -> provisioning -> provisioned -> sold -> redeemed/expired
-                    |                 |
-                    v                 v
-                  failed            void/refund (audited)
+generated -> owner available -> allocated to reseller -> sold -> redeemed/expired
+                   |                    |
+                   v                    v
+                 voided             returned/reconciled
 ```
-Keep provisioning state separate from commercial sale state. A voucher may be provisioned before sale, or sold before a router is reachable; the UI must make this distinction clear.
+Provisioning state is separate: not_required, pending, provisioning, provisioned, failed, unknown. Allocation, sale, refund, and return create auditable ledger events.
 
 ## Financial model
-Minimum records: Product/Package, Sale, SaleLine, Payment, Refund, Expense, Cashbox, CashboxShift, CashMovement. Store amounts in minor units and currency code. Do not store balances as the only source of truth; derive them from movements and reconcile totals.
+Minimum records: Product/Package, ResellerAccount, StockMovement, Sale, SaleLine, Payment, Refund, Expense, Cashbox, CashboxShift, CashMovement, and optional CommissionEntry. Amounts are integer units with ISO currency YER and explicit precision/rounding policy. Derive balances from movements.
 
-## API conventions
-- Version the backend API.
-- Use typed request/response DTOs and structured error codes.
-- Paginate lists and apply server-side authorization to every resource.
-- Make writes idempotent where retry is possible.
-- Never accept arbitrary RouterOS command strings from ordinary clients.
-
-## Operational requirements
-- Structured logs with secret redaction.
-- Health/readiness endpoints.
-- Database migrations and tested backups.
-- Integration test environments for RouterOS v6 and v7.
-- CI: formatting, static analysis, unit tests, integration tests, dependency/security checks.
+## API and operations
+Version API; typed DTOs and stable error codes; pagination; authorization per resource; idempotent retryable writes; explicit provisioning states; server-side credentials and log redaction. Test domain rules, ledger invariants, reseller scope, PostgreSQL constraints, and RouterOS compatibility. CI runs formatting, static analysis, tests, and dependency/security checks.
