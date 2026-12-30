@@ -150,7 +150,7 @@ void main() {
     },
   );;
 
-  test('enables and removes a PPP secret using its internal ID', () async {
+  test('enables a PPP secret using its internal ID', () async {
     await _withPeer(
       (peer) async {
         await peer.readSentence();
@@ -161,6 +161,17 @@ void main() {
           '=disabled=no',
         ]);
         await peer.send(['!done']);
+      },
+      (port) => RouterOsSubscriberRepository(
+        const RouterOsAutoApiClient(),
+        _Credentials(),
+      ).setDisabled(_router(port), '*A', false),
+    );
+  });
+
+  test('removes a PPP secret using its internal ID', () async {
+    await _withPeer(
+      (peer) async {
         await peer.readSentence();
         await peer.send(['!done']);
         expect(await peer.readSentence(), [
@@ -169,15 +180,10 @@ void main() {
         ]);
         await peer.send(['!done']);
       },
-      (port) async {
-        final repository = RouterOsSubscriberRepository(
-          const RouterOsAutoApiClient(),
-          _Credentials(),
-        );
-        final router = _router(port);
-        await repository.setDisabled(router, '*A', false);
-        await repository.delete(router, '*A');
-      },
+      (port) => RouterOsSubscriberRepository(
+        const RouterOsAutoApiClient(),
+        _Credentials(),
+      ).delete(_router(port), '*A'),
     );
   });
 
