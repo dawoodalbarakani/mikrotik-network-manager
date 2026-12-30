@@ -7,6 +7,7 @@ import 'package:mikrotik_network_manager/features/routers/data/router_os_api_cli
 import 'package:mikrotik_network_manager/features/routers/domain/entities/router_profile.dart';
 import 'package:mikrotik_network_manager/features/routers/domain/repositories/router_credential_store.dart';
 import 'package:mikrotik_network_manager/features/subscribers/data/router_os_subscriber_repository.dart';
+import 'package:mikrotik_network_manager/features/subscribers/domain/entities/ppp_subscriber.dart';
 
 void main() {
   test(
@@ -26,7 +27,7 @@ void main() {
           ]);
           await peer.send([
             '!re',
-            '=.id=*1',
+            '=.id=*A',
             '=name=alice',
             '=service=pppoe',
             '=profile=home-20m',
@@ -35,6 +36,7 @@ void main() {
           ]);
           await peer.send([
             '!re',
+            '=.id=*B',
             '=name=bob',
             '=service=pppoe',
             '=profile=default',
@@ -63,7 +65,7 @@ void main() {
       );
 
       expect(subscribers, hasLength(2));
-      expect(subscribers.first.id, '*1');
+      expect(subscribers.first.id, '*A');
       expect(subscribers.first.name, 'alice');
       expect(subscribers.first.isActive, isTrue);
       expect(subscribers.first.activeSessions.single.address, '10.10.0.2');
@@ -72,6 +74,106 @@ void main() {
       expect(subscribers.last.isActive, isFalse);
     },
   );
+
+  test('creates a PPP secret with its password in the API request only', () async {
+    await _withPeer(
+      (peer) async {
+        await peer.readSentence();
+        await peer.send(['!done']);
+        expect(await peer.readSentence(), [
+          '/ppp/secret/add',
+          '=name=alice',
+          '=service=pppoe',
+          '=profile=home-20m',
+          '=comment=Home account',
+          '=caller-id=',
+          '=remote-address=',
+          '=local-address=',
+          '=disabled=no',
+          '=password=transient-password',
+        ]);
+        await peer.send(['!done']);
+      },
+      (port) => RouterOsSubscriberRepository(
+        const RouterOsAutoApiClient(),
+        _Credentials(),
+      ).create(
+        _router(port),
+        const PppSubscriberDraft(
+          name: 'alice',
+          service: 'pppoe',
+          password: 'transient-password',
+          profile: 'home-20m',
+          comment: 'Home account',
+        ),
+      ),
+    );
+  });
+
+  test('updates a PPP secret by internal ID and omits an unchanged password', () async {
+    await _withPeer(
+      (peer) async {
+        await peer.readSentence();
+        await peer.send(['!done']);
+        expect(await peer.readSentence(), [
+          '/ppp/secret/set',
+          '=.id=*A',
+          '=name=alice',
+          '=service=pppoe',
+          '=profile=business',
+          '=comment=',
+          '=caller-id=',
+          '=remote-address=',
+          '=local-address=',
+          '=disabled=no',
+        ]);
+        await peer.send(['!done']);
+      },
+      (port) => RouterOsSubscriberRepository(
+        const RouterOsAutoApiClient(),
+        _Credentials(),
+      ).update(
+        _router(port),
+        '*A',
+        const PppSubscriberDraft(
+          name: 'alice',
+          service: 'pppoe',
+          profile: 'business',
+        ),
+      ),
+    );
+  });
+
+  test('enables and removes a PPP secret using its internal ID', () async {
+    await _withPeer(
+      (peer) async {
+        await peer.readSentence();
+        await peer.send(['!done']);
+        expect(await peer.readSentence(), [
+          '/ppp/secret/set',
+          '=.id=*A',
+          '=disabled=no',
+        ]);
+        await peer.send(['!done']);
+        await peer.readSentence();
+        await peer.send(['!done']);
+        expect(await peer.readSentence(), [
+          '/ppp/secret/remove',
+          '=.id=*A',
+        ]);
+        await peer.send(['!done']);
+      },
+      (port) async {
+        final repository = RouterOsSubscriberRepository(
+          const RouterOsAutoApiClient(),
+          _Credentials(),
+        );
+        final router = _router(port);
+        await repository.setDisabled(router, '*A', false);
+        await repository.delete(router, '*A');
+      },
+    );
+  });
 
   test(
     'fails before connecting if saved router credentials are absent',
