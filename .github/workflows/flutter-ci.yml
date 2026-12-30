@@ -19,9 +19,14 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Report Flutter and Dart versions
+        run: flutter --version
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: dart format --output=none --set-exit-if-changed lib test
+      - name: Show PPP repository formatter output on quality failure
+        if: failure()
+        run: dart format --output=show lib/features/subscribers/data/router_os_subscriber_repository.dart
       - run: flutter analyze
       - run: flutter test
       - name: Trust RouterOS lab CA for live smoke tests
