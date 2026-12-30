@@ -32,7 +32,8 @@ class PppSubscriber {
     this.localAddress,
   });
 
-  /// RouterOS internal identifier. Never use the username as a mutation key.
+  /// RouterOS internal row identifier (for example, *1). Never use the
+  /// username as a mutation identifier because usernames can be changed.
   final String? id;
   final String name;
   final String service;
@@ -47,8 +48,8 @@ class PppSubscriber {
   bool get isActive => activeSessions.isNotEmpty;
 }
 
-/// Transient form data. Passwords are sent directly to RouterOS and are never
-/// persisted by this application.
+/// In-memory form data for a PPP secret. A null password on update means
+/// "leave the existing password unchanged"; it is never persisted locally.
 @immutable
 class PppSubscriberDraft {
   const PppSubscriberDraft({
