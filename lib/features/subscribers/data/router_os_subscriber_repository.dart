@@ -180,7 +180,8 @@ class RouterOsSubscriberRepository implements SubscriberRepository {
     if (!services.contains(draft.service)) {
       throw const RouterOsException('The selected PPP service is invalid.');
     }
-    if (requirePassword && (draft.password == null || draft.password!.isEmpty)) {
+    if (requirePassword &&
+        (draft.password == null || draft.password!.isEmpty)) {
       throw const RouterOsException('A PPP password is required.');
     }
   }
