@@ -619,10 +619,13 @@ class _SubscriberCard extends StatelessWidget {
                     switch (action) {
                       case 'edit':
                         onEdit();
+                        break;
                       case 'toggle':
                         onToggleDisabled();
+                        break;
                       case 'delete':
                         onDelete();
+                        break;
                     }
                   },
                   itemBuilder: (context) => [
