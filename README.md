@@ -33,12 +33,12 @@ A self-hosted Flutter client for managing a single MikroTik network.
 
 ## Live RouterOS CI checks
 
-The normal Flutter suite uses a loopback RouterOS API peer. Optional device-level smoke tests can connect to the public test routers when they are deployed and secured:
+The normal Flutter suite uses a loopback RouterOS API peer. Optional device-level smoke tests connect over strict TLS to the isolated CHR test routers hosted on the MikroTik development node:
 
 - v6 host: `v6.momken.com` (default mapped API port: `18728`)
 - v7 host: `v7.momken.com` (default mapped API port: `18729`)
 
-To opt in, set the GitHub Actions repository variable `ROUTEROS_LIVE_TESTS=true`. Configure these repository Actions secrets: `ROUTEROS_V6_USERNAME`, `ROUTEROS_V6_PASSWORD`, `ROUTEROS_V7_USERNAME`, and `ROUTEROS_V7_PASSWORD`. Optional variables `ROUTEROS_V6_PORT` and `ROUTEROS_V7_PORT` override the default mapped ports; `ROUTEROS_V6_TLS` and `ROUTEROS_V7_TLS` enable strict certificate-validated API-SSL connections when set to `true`.
+Both public endpoints terminate TLS with a dedicated lab CA; the live-test workflow installs the committed public CA certificate before connecting. TLS is enabled by default. The host firewall allows the mapped ports only from the published GitHub Actions IPv4 ranges and refreshes that allowlist every 12 hours. The CHR API services are restricted to the QEMU host gateway and expose only a dedicated read-only `ci-smoke` account. To opt in, set the GitHub Actions repository variable `ROUTEROS_LIVE_TESTS=true`. Configure these repository Actions secrets: `ROUTEROS_V6_USERNAME=ci-smoke`, `ROUTEROS_V6_PASSWORD`, `ROUTEROS_V7_USERNAME=ci-smoke`, and `ROUTEROS_V7_PASSWORD`. The two test routers currently share the same generated read-only password. Optional variables `ROUTEROS_V6_PORT` and `ROUTEROS_V7_PORT` override the default TLS ports; `ROUTEROS_V6_TLS` and `ROUTEROS_V7_TLS` default to `true`.
 
 Do not enable the live step until both CHR instances are running, API ports are reachable from GitHub-hosted runners, and dedicated least-privilege test accounts plus firewall restrictions are configured. Never commit router credentials or disable TLS certificate validation.
 
