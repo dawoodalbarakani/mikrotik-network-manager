@@ -96,22 +96,24 @@ void main() {
           ]);
           await peer.send(['!done']);
         },
-        (port) => RouterOsSubscriberRepository(
-          const RouterOsAutoApiClient(),
-          _Credentials(),
-        ).create(
-          _router(port),
-          const PppSubscriberDraft(
-            name: 'alice',
-            service: 'pppoe',
-            password: 'transient-password',
-            profile: 'home-20m',
-            comment: 'Home account',
-          ),
-        ),
+        (port) =>
+            RouterOsSubscriberRepository(
+              const RouterOsAutoApiClient(),
+              _Credentials(),
+            ).create(
+              _router(port),
+              const PppSubscriberDraft(
+                name: 'alice',
+                service: 'pppoe',
+                password: 'transient-password',
+                profile: 'home-20m',
+                comment: 'Home account',
+              ),
+            ),
       );
     },
-  );;
+  );
+  ;
 
   test(
     'updates a PPP secret by internal ID and omits an unchanged password',
@@ -134,21 +136,23 @@ void main() {
           ]);
           await peer.send(['!done']);
         },
-        (port) => RouterOsSubscriberRepository(
-          const RouterOsAutoApiClient(),
-          _Credentials(),
-        ).update(
-          _router(port),
-          '*A',
-          const PppSubscriberDraft(
-            name: 'alice',
-            service: 'pppoe',
-            profile: 'business',
-          ),
-        ),
+        (port) =>
+            RouterOsSubscriberRepository(
+              const RouterOsAutoApiClient(),
+              _Credentials(),
+            ).update(
+              _router(port),
+              '*A',
+              const PppSubscriberDraft(
+                name: 'alice',
+                service: 'pppoe',
+                profile: 'business',
+              ),
+            ),
       );
     },
-  );;
+  );
+  ;
 
   test('enables a PPP secret using its internal ID', () async {
     await _withPeer(
@@ -174,10 +178,7 @@ void main() {
       (peer) async {
         await peer.readSentence();
         await peer.send(['!done']);
-        expect(await peer.readSentence(), [
-          '/ppp/secret/remove',
-          '=.id=*A',
-        ]);
+        expect(await peer.readSentence(), ['/ppp/secret/remove', '=.id=*A']);
         await peer.send(['!done']);
       },
       (port) => RouterOsSubscriberRepository(
