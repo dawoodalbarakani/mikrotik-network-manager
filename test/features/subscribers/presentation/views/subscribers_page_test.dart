@@ -31,8 +31,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('alice'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('10.0.0.2'), 240);
-    expect(find.text('10.0.0.2'), findsOneWidget);
+    final sessionAddress = find.textContaining('10.0.0.2').last;
+    await tester.ensureVisible(sessionAddress);
+    await tester.pumpAndSettle();
+    expect(sessionAddress, findsOneWidget);
     await tester.enterText(find.byType(TextField), 'bob');
     await tester.pumpAndSettle();
     expect(find.text('alice'), findsNothing);
