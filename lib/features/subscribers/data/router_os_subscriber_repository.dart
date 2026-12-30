@@ -17,8 +17,7 @@ class RouterOsSubscriberRepository implements SubscriberRepository {
       final secrets = await session.execute(
         '/ppp/secret/print',
         arguments: const {
-          '.proplist':
-              '.id,name,service,profile,disabled,comment,caller-id,remote-address,local-address',
+          '.proplist': '.id,name,service,profile,disabled,comment,caller-id,remote-address,local-address',
         },
       );
       final active = await session.execute(
