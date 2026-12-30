@@ -72,9 +72,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.createCount, 1);
-    await tester.scrollUntilVisible(find.text('bob').last, 240);
+    const newAccount = ValueKey('ppp-subscriber-bob');
+    await tester.scrollUntilVisible(find.byKey(newAccount), 240);
     await tester.pumpAndSettle();
-    expect(find.text('bob').last, findsOneWidget);
+    expect(find.byKey(newAccount), findsOneWidget);
   });
 }
 
