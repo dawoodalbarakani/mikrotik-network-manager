@@ -22,10 +22,11 @@ void main() {
           await peer.send(['!done']);
           expect(await peer.readSentence(), [
             '/ppp/secret/print',
-            '=.proplist=name,service,profile,disabled,comment,caller-id,remote-address,local-address',
+            '=.proplist=.id,name,service,profile,disabled,comment,caller-id,remote-address,local-address',
           ]);
           await peer.send([
             '!re',
+            '=.id=*1',
             '=name=alice',
             '=service=pppoe',
             '=profile=home-20m',
@@ -62,6 +63,7 @@ void main() {
       );
 
       expect(subscribers, hasLength(2));
+      expect(subscribers.first.id, '*1');
       expect(subscribers.first.name, 'alice');
       expect(subscribers.first.isActive, isTrue);
       expect(subscribers.first.activeSessions.single.address, '10.10.0.2');
