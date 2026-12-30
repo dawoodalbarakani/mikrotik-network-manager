@@ -41,13 +41,7 @@
   "routerLoadFailed": "Router profiles could not be loaded from this device.",
   "retry": "Try again",
   "routerProfilesAdded": "{count} router profiles added",
-  "@routerProfilesAdded": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@routerProfilesAdded": {"placeholders": {"count": {"type": "int"}}},
   "routerProfilesAddedDescription": "Your router profiles are listed. Their live connection status remains unverified until a RouterOS API check succeeds.",
   "routerUseTls": "Use API-SSL (TLS)",
   "routerUseTlsDescription": "Enable certificate-validated TLS. The router must present a certificate trusted by this device.",
@@ -58,28 +52,13 @@
   "connectionFailed": "Failed",
   "routerConnectionSucceeded": "Connected to {identity} · RouterOS {version}",
   "routerConnectionFailed": "Could not connect. Check address, port, TLS certificate and credentials.",
-  "@routerConnectionSucceeded": {
-    "placeholders": {
-      "identity": {
-        "type": "String"
-      },
-      "version": {
-        "type": "String"
-      }
-    }
-  },
+  "@routerConnectionSucceeded": {"placeholders": {"identity": {"type": "String"}, "version": {"type": "String"}}},
   "liveSystemOverview": "Live system overview",
   "selectRouter": "Select router",
   "refreshMetrics": "Refresh live metrics",
   "refreshingMetrics": "Reading live router metrics…",
   "lastUpdated": "Last updated {time}",
-  "@lastUpdated": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@lastUpdated": {"placeholders": {"time": {"type": "String"}}},
   "systemInformation": "System information",
   "cpuLoad": "CPU load",
   "memoryUsage": "Memory usage",
@@ -97,13 +76,7 @@
   "refreshInterfaces": "Refresh interfaces",
   "interfacesSubtitle": "Live, read-only interface status and traffic from the selected router.",
   "interfacesCount": "{count} interfaces",
-  "@interfacesCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@interfacesCount": {"placeholders": {"count": {"type": "int"}}},
   "noInterfacesFound": "No interfaces were returned by the router.",
   "running": "Running",
   "notRunning": "Not running",
@@ -121,5 +94,28 @@
   "active": "Active",
   "all": "All",
   "ipAddress": "IP address",
-  "callerId": "Caller ID"
+  "callerId": "Caller ID",
+  "addSubscriber": "Add PPP account",
+  "editSubscriber": "Edit account",
+  "deleteSubscriber": "Delete account",
+  "enableSubscriber": "Enable account",
+  "disableSubscriber": "Disable account",
+  "subscriberUsername": "Username",
+  "subscriberPassword": "Password",
+  "subscriberPasswordHint": "Required for new accounts; leave blank to keep the current password",
+  "subscriberService": "Service",
+  "subscriberProfile": "Profile",
+  "subscriberComment": "Comment",
+  "subscriberCallerId": "Caller ID restriction",
+  "subscriberRemoteAddress": "Remote address",
+  "subscriberLocalAddress": "Local address",
+  "save": "Save",
+  "cancel": "Cancel",
+  "confirmDeleteSubscriber": "Delete the PPP account “{username}” from this router? This cannot be undone.",
+  "@confirmDeleteSubscriber": {"placeholders": {"username": {"type": "String"}}},
+  "subscriberMutationFailed": "The router rejected the account change. Check the connection and try again.",
+  "subscriberCreated": "PPP account created",
+  "subscriberUpdated": "PPP account updated",
+  "subscriberDeleted": "PPP account deleted",
+  "subscriberStatusUpdated": "PPP account status updated"
 }
