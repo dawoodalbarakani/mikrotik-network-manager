@@ -40,6 +40,40 @@ void main() {
     expect(find.text('alice'), findsNothing);
     expect(find.textContaining('No subscribers match'), findsOneWidget);
   });
+
+  testWidgets('creates a PPP account and reloads the router snapshot', (
+    tester,
+  ) async {
+    final router = RouterProfile(
+      id: 1,
+      name: 'Test',
+      address: '192.0.2.1',
+      apiPort: 8728,
+      username: 'admin',
+    );
+    final repository = _Subscribers();
+    final viewModel = SubscribersViewModel(_Routers(router), repository);
+    addTearDown(viewModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: SubscribersPage(viewModel: viewModel)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add PPP account'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'bob');
+    await tester.enterText(find.byType(TextFormField).at(1), 'new-secret');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(repository.createCount, 1);
+    expect(find.text('bob'), findsOneWidget);
+  });
 }
 
 class _Routers implements RouterRepository {
@@ -54,9 +88,10 @@ class _Routers implements RouterRepository {
 }
 
 class _Subscribers implements SubscriberRepository {
-  @override
-  Future<List<PppSubscriber>> fetch(RouterProfile router) async => const [
+  int createCount = 0;
+  List<PppSubscriber> _items = const [
     PppSubscriber(
+      id: '*1',
       name: 'alice',
       service: 'pppoe',
       profile: 'home',
@@ -68,7 +103,24 @@ class _Subscribers implements SubscriberRepository {
   ];
 
   @override
-  Future<void> create(RouterProfile router, PppSubscriberDraft draft) async {}
+  Future<List<PppSubscriber>> fetch(RouterProfile router) async =>
+      List.unmodifiable(_items);
+
+  @override
+  Future<void> create(RouterProfile router, PppSubscriberDraft draft) async {
+    createCount++;
+    _items = [
+      ..._items,
+      PppSubscriber(
+        id: '*2',
+        name: draft.name,
+        service: draft.service,
+        profile: draft.profile,
+        isDisabled: draft.isDisabled,
+        activeSessions: const [],
+      ),
+    ];
+  }
 
   @override
   Future<void> update(
