@@ -122,6 +122,62 @@ class SubscribersViewModel extends ChangeNotifier {
     await _fetch(router, generation);
   }
 
+  Future<void> create(PppSubscriberDraft draft) =>
+      _mutate((router) => _subscribers.create(router, draft));
+
+  Future<void> update(String id, PppSubscriberDraft draft) =>
+      _mutate((router) => _subscribers.update(router, id, draft));
+
+  Future<void> setDisabled(String id, bool disabled) =>
+      _mutate((router) => _subscribers.setDisabled(router, id, disabled));
+
+  Future<void> delete(String id) =>
+      _mutate((router) => _subscribers.delete(router, id));
+
+  Future<void> _mutate(
+    Future<void> Function(RouterProfile router) operation,
+  ) async {
+    final router = _state.selectedRouter;
+    if (router == null) {
+      throw StateError('Select a router before managing PPP subscribers.');
+    }
+    if (_state.isRefreshing) {
+      throw StateError('Wait for the current subscriber operation to finish.');
+    }
+    final generation = ++_generation;
+    _state = SubscribersState(
+      routers: _state.routers,
+      selectedRouterId: router.id,
+      subscribers: _state.subscribers,
+      isRefreshing: true,
+      lastUpdated: _state.lastUpdated,
+    );
+    _notify();
+    try {
+      await operation(router);
+      final subscribers = await _subscribers.fetch(router);
+      if (generation != _generation) return;
+      _state = SubscribersState(
+        routers: _state.routers,
+        selectedRouterId: router.id,
+        subscribers: subscribers,
+        lastUpdated: DateTime.now(),
+      );
+    } catch (error) {
+      if (generation != _generation) return;
+      _state = SubscribersState(
+        routers: _state.routers,
+        selectedRouterId: router.id,
+        subscribers: _state.subscribers,
+        lastUpdated: _state.lastUpdated,
+        errorMessage: error.toString(),
+      );
+      _notify();
+      rethrow;
+    }
+    _notify();
+  }
+
   Future<void> _fetch(RouterProfile router, int generation) async {
     try {
       final subscribers = await _subscribers.fetch(router);
