@@ -356,10 +356,7 @@ Future<PppSubscriberDraft?> _showSubscriberEditor(
 );
 
 class _SubscriberEditorDialog extends StatefulWidget {
-  const _SubscriberEditorDialog({
-    required this.l10n,
-    this.subscriber,
-  });
+  const _SubscriberEditorDialog({required this.l10n, this.subscriber});
 
   final AppLocalizations l10n;
   final PppSubscriber? subscriber;
@@ -392,9 +389,7 @@ class _SubscriberEditorDialogState extends State<_SubscriberEditorDialog> {
     _remoteAddress = TextEditingController(
       text: subscriber?.remoteAddress ?? '',
     );
-    _localAddress = TextEditingController(
-      text: subscriber?.localAddress ?? '',
-    );
+    _localAddress = TextEditingController(text: subscriber?.localAddress ?? '');
     _service = subscriber?.service ?? 'pppoe';
   }
 
@@ -450,8 +445,7 @@ class _SubscriberEditorDialogState extends State<_SubscriberEditorDialog> {
                     labelText: l10n.subscriberUsername,
                   ),
                   textInputAction: TextInputAction.next,
-                  validator: (value) =>
-                      value == null || value.trim().isEmpty
+                  validator: (value) => value == null || value.trim().isEmpty
                       ? l10n.fieldRequired
                       : null,
                 ),
@@ -476,22 +470,23 @@ class _SubscriberEditorDialogState extends State<_SubscriberEditorDialog> {
                   decoration: InputDecoration(
                     labelText: l10n.subscriberService,
                   ),
-                  items: const [
-                    'pppoe',
-                    'any',
-                    'pptp',
-                    'l2tp',
-                    'sstp',
-                    'ovpn',
-                    'async',
-                  ]
-                      .map(
-                        (value) => DropdownMenuItem(
-                          value: value,
-                          child: Text(value.toUpperCase()),
-                        ),
-                      )
-                      .toList(),
+                  items:
+                      const [
+                            'pppoe',
+                            'any',
+                            'pptp',
+                            'l2tp',
+                            'sstp',
+                            'ovpn',
+                            'async',
+                          ]
+                          .map(
+                            (value) => DropdownMenuItem(
+                              value: value,
+                              child: Text(value.toUpperCase()),
+                            ),
+                          )
+                          .toList(),
                   onChanged: (value) {
                     if (value != null) {
                       setState(() => _service = value);
@@ -529,10 +524,7 @@ class _SubscriberEditorDialogState extends State<_SubscriberEditorDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.cancel),
         ),
-        FilledButton(
-          onPressed: _save,
-          child: Text(l10n.save),
-        ),
+        FilledButton(onPressed: _save, child: Text(l10n.save)),
       ],
     );
   }
