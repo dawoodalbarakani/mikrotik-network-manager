@@ -50,4 +50,24 @@ class _SubscriberRepository implements SubscriberRepository {
       activeSessions: [PppActiveSession(service: 'pppoe', address: '10.0.0.2')],
     ),
   ];
+
+  @override
+  Future<void> create(RouterProfile router, PppSubscriberDraft draft) async {}
+
+  @override
+  Future<void> update(
+    RouterProfile router,
+    String id,
+    PppSubscriberDraft draft,
+  ) async {}
+
+  @override
+  Future<void> setDisabled(
+    RouterProfile router,
+    String id,
+    bool disabled,
+  ) async {}
+
+  @override
+  Future<void> delete(RouterProfile router, String id) async {}
 }
