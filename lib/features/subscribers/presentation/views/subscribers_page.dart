@@ -656,7 +656,7 @@ class _SubscriberCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(subscriber.name, style: theme.textTheme.titleMedium),
+                      Text(subscriber.name, key: ValueKey('ppp-subscriber-${subscriber.name}'), style: theme.textTheme.titleMedium),
                       Text(
                         [
                           subscriber.service,
