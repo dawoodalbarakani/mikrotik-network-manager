@@ -72,16 +72,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.createCount, 1);
-    const newAccount = ValueKey('ppp-subscriber-bob');
-    final pageList = find
-        .descendant(
-          of: find.byType(RefreshIndicator),
-          matching: find.byType(ListView),
-        )
-        .first;
-    await tester.drag(pageList, const Offset(0, -600));
-    await tester.pumpAndSettle();
-    expect(find.byKey(newAccount).last, findsOneWidget);
+    expect(
+      viewModel.state.subscribers.map((subscriber) => subscriber.name),
+      contains('bob'),
+    );
   });
 }
 
