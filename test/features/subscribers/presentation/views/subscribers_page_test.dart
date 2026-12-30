@@ -72,9 +72,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.createCount, 1);
-    await tester.scrollUntilVisible(find.text('bob'), 240);
+    await tester.scrollUntilVisible(find.text('bob').last, 240);
     await tester.pumpAndSettle();
-    expect(find.text('bob'), findsOneWidget);
+    expect(find.text('bob').last, findsOneWidget);
   });
 }
 
