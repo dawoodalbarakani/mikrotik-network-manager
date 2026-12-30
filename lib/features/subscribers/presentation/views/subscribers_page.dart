@@ -190,8 +190,8 @@ class _SubscribersPageState extends State<SubscribersPage> {
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: FilledButton.icon(
-                        onPressed: state.selectedRouter == null ||
-                                state.isRefreshing
+                        onPressed:
+                            state.selectedRouter == null || state.isRefreshing
                             ? null
                             : () => _addSubscriber(l10n),
                         icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -385,8 +385,7 @@ Future<PppSubscriberDraft?> _showSubscriberEditor(
                       labelText: l10n.subscriberUsername,
                     ),
                     textInputAction: TextInputAction.next,
-                    validator: (value) =>
-                        value == null || value.trim().isEmpty
+                    validator: (value) => value == null || value.trim().isEmpty
                         ? l10n.fieldRequired
                         : null,
                   ),
@@ -400,8 +399,7 @@ Future<PppSubscriberDraft?> _showSubscriberEditor(
                     ),
                     textInputAction: TextInputAction.next,
                     validator: (value) =>
-                        subscriber == null &&
-                            (value == null || value.isEmpty)
+                        subscriber == null && (value == null || value.isEmpty)
                         ? l10n.fieldRequired
                         : null,
                   ),
@@ -411,22 +409,23 @@ Future<PppSubscriberDraft?> _showSubscriberEditor(
                     decoration: InputDecoration(
                       labelText: l10n.subscriberService,
                     ),
-                    items: const [
-                      'pppoe',
-                      'any',
-                      'pptp',
-                      'l2tp',
-                      'sstp',
-                      'ovpn',
-                      'async',
-                    ]
-                        .map(
-                          (value) => DropdownMenuItem(
-                            value: value,
-                            child: Text(value.toUpperCase()),
-                          ),
-                        )
-                        .toList(),
+                    items:
+                        const [
+                              'pppoe',
+                              'any',
+                              'pptp',
+                              'l2tp',
+                              'sstp',
+                              'ovpn',
+                              'async',
+                            ]
+                            .map(
+                              (value) => DropdownMenuItem(
+                                value: value,
+                                child: Text(value.toUpperCase()),
+                              ),
+                            )
+                            .toList(),
                     onChanged: (value) {
                       if (value != null) {
                         setDialogState(() => service = value);
