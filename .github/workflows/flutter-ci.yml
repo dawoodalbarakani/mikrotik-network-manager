@@ -24,6 +24,11 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+      - name: Trust RouterOS lab CA for live smoke tests
+        if: ${{ vars.ROUTEROS_LIVE_TESTS == 'true' }}
+        run: |
+          sudo install -m 0644 test/fixtures/routeros-lab-ca.crt /usr/local/share/ca-certificates/routeros-lab-ca.crt
+          sudo update-ca-certificates
       - name: Run live RouterOS v6/v7 smoke tests
         if: ${{ vars.ROUTEROS_LIVE_TESTS == 'true' }}
         env:
@@ -31,12 +36,12 @@ jobs:
           ROUTEROS_V6_PORT: ${{ vars.ROUTEROS_V6_PORT || '18728' }}
           ROUTEROS_V6_USERNAME: ${{ secrets.ROUTEROS_V6_USERNAME }}
           ROUTEROS_V6_PASSWORD: ${{ secrets.ROUTEROS_V6_PASSWORD }}
-          ROUTEROS_V6_TLS: ${{ vars.ROUTEROS_V6_TLS || 'false' }}
+          ROUTEROS_V6_TLS: ${{ vars.ROUTEROS_V6_TLS || 'true' }}
           ROUTEROS_V7_HOST: v7.momken.com
           ROUTEROS_V7_PORT: ${{ vars.ROUTEROS_V7_PORT || '18729' }}
           ROUTEROS_V7_USERNAME: ${{ secrets.ROUTEROS_V7_USERNAME }}
           ROUTEROS_V7_PASSWORD: ${{ secrets.ROUTEROS_V7_PASSWORD }}
-          ROUTEROS_V7_TLS: ${{ vars.ROUTEROS_V7_TLS || 'false' }}
+          ROUTEROS_V7_TLS: ${{ vars.ROUTEROS_V7_TLS || 'true' }}
         run: |
           if [[ -z "$ROUTEROS_V6_USERNAME" || -z "$ROUTEROS_V6_PASSWORD" || -z "$ROUTEROS_V7_USERNAME" || -z "$ROUTEROS_V7_PASSWORD" ]]; then
             echo "::error::Live RouterOS CI is enabled but router credentials are not configured."
