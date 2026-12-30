@@ -78,75 +78,77 @@ void main() {
   test(
     'creates a PPP secret with its password in the API request only',
     () async {
-    await _withPeer(
-      (peer) async {
-        await peer.readSentence();
-        await peer.send(['!done']);
-        expect(await peer.readSentence(), [
-          '/ppp/secret/add',
-          '=name=alice',
-          '=service=pppoe',
-          '=profile=home-20m',
-          '=comment=Home account',
-          '=caller-id=',
-          '=remote-address=',
-          '=local-address=',
-          '=disabled=no',
-          '=password=transient-password',
-        ]);
-        await peer.send(['!done']);
-      },
-      (port) => RouterOsSubscriberRepository(
-        const RouterOsAutoApiClient(),
-        _Credentials(),
-      ).create(
-        _router(port),
-        const PppSubscriberDraft(
-          name: 'alice',
-          service: 'pppoe',
-          password: 'transient-password',
-          profile: 'home-20m',
-          comment: 'Home account',
+      await _withPeer(
+        (peer) async {
+          await peer.readSentence();
+          await peer.send(['!done']);
+          expect(await peer.readSentence(), [
+            '/ppp/secret/add',
+            '=name=alice',
+            '=service=pppoe',
+            '=profile=home-20m',
+            '=comment=Home account',
+            '=caller-id=',
+            '=remote-address=',
+            '=local-address=',
+            '=disabled=no',
+            '=password=transient-password',
+          ]);
+          await peer.send(['!done']);
+        },
+        (port) => RouterOsSubscriberRepository(
+          const RouterOsAutoApiClient(),
+          _Credentials(),
+        ).create(
+          _router(port),
+          const PppSubscriberDraft(
+            name: 'alice',
+            service: 'pppoe',
+            password: 'transient-password',
+            profile: 'home-20m',
+            comment: 'Home account',
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );;
 
   test(
     'updates a PPP secret by internal ID and omits an unchanged password',
     () async {
-    await _withPeer(
-      (peer) async {
-        await peer.readSentence();
-        await peer.send(['!done']);
-        expect(await peer.readSentence(), [
-          '/ppp/secret/set',
-          '=.id=*A',
-          '=name=alice',
-          '=service=pppoe',
-          '=profile=business',
-          '=comment=',
-          '=caller-id=',
-          '=remote-address=',
-          '=local-address=',
-          '=disabled=no',
-        ]);
-        await peer.send(['!done']);
-      },
-      (port) => RouterOsSubscriberRepository(
-        const RouterOsAutoApiClient(),
-        _Credentials(),
-      ).update(
-        _router(port),
-        '*A',
-        const PppSubscriberDraft(
-          name: 'alice',
-          service: 'pppoe',
-          profile: 'business',
+      await _withPeer(
+        (peer) async {
+          await peer.readSentence();
+          await peer.send(['!done']);
+          expect(await peer.readSentence(), [
+            '/ppp/secret/set',
+            '=.id=*A',
+            '=name=alice',
+            '=service=pppoe',
+            '=profile=business',
+            '=comment=',
+            '=caller-id=',
+            '=remote-address=',
+            '=local-address=',
+            '=disabled=no',
+          ]);
+          await peer.send(['!done']);
+        },
+        (port) => RouterOsSubscriberRepository(
+          const RouterOsAutoApiClient(),
+          _Credentials(),
+        ).update(
+          _router(port),
+          '*A',
+          const PppSubscriberDraft(
+            name: 'alice',
+            service: 'pppoe',
+            profile: 'business',
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );;
 
   test('enables and removes a PPP secret using its internal ID', () async {
     await _withPeer(
