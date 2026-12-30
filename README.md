@@ -27,9 +27,20 @@ A self-hosted Flutter client for managing a single MikroTik network.
 - The connection check reads `/system/identity/print` and `/system/resource/print`; a profile is marked **Verified** only after both real replies are received.
 - The dashboard reads live identity, RouterOS version, CPU load, memory, uptime, board and CPU details directly from the selected router. It never fills missing device metrics with sample values; refresh is user-triggered and the last successful reading remains visible if a later refresh fails.
 - Network interfaces are read directly from `/interface/print`, with one-shot RX/TX counters from `/interface/monitor-traffic`. The feature is read-only, refresh is user-triggered, and unsupported per-interface counters remain unavailable rather than being fabricated.
-- PPPoE subscriber accounts and live sessions are read directly from `/ppp/secret/print` and `/ppp/active/print`; account passwords are never requested or displayed. This first subscriber-management slice is read-only. Backup/restore is not implemented yet.
+- PPPoE subscriber accounts and live sessions are read directly from `/ppp/secret/print` and `/ppp/active/print`. Create, edit, enable/disable and delete operations use RouterOS API commands and the secret's internal `.id`; password values are sent only in-memory during create or explicit password changes and are never persisted or read back.
 - Flutter 3.50 deprecates the in-SDK Material import; it is temporarily retained with a targeted analyzer ignore because the pinned EasyLoading 4.0.2 dependency still targets that library. Revisit the Material package migration when EasyLoading supports `material_ui`.
 - Automated protocol, dashboard, and interface repository tests use a loopback TCP peer; testing against a physical RouterOS device is still required before declaring device-level validation complete.
+
+## Live RouterOS CI checks
+
+The normal Flutter suite uses a loopback RouterOS API peer. Optional device-level smoke tests can connect to the public test routers when they are deployed and secured:
+
+- v6 host: `v6.momken.com` (default mapped API port: `18728`)
+- v7 host: `v7.momken.com` (default mapped API port: `18729`)
+
+To opt in, set the GitHub Actions repository variable `ROUTEROS_LIVE_TESTS=true`. Configure these repository Actions secrets: `ROUTEROS_V6_USERNAME`, `ROUTEROS_V6_PASSWORD`, `ROUTEROS_V7_USERNAME`, and `ROUTEROS_V7_PASSWORD`. Optional variables `ROUTEROS_V6_PORT` and `ROUTEROS_V7_PORT` override the default mapped ports; `ROUTEROS_V6_TLS` and `ROUTEROS_V7_TLS` enable strict certificate-validated API-SSL connections when set to `true`.
+
+Do not enable the live step until both CHR instances are running, API ports are reachable from GitHub-hosted runners, and dedicated least-privilege test accounts plus firewall restrictions are configured. Never commit router credentials or disable TLS certificate validation.
 
 ## Build status
 
