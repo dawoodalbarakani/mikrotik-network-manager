@@ -41,13 +41,7 @@
   "routerLoadFailed": "تعذر تحميل ملفات الراوتر من هذا الجهاز.",
   "retry": "إعادة المحاولة",
   "routerProfilesAdded": "تمت إضافة {count} ملفات راوتر",
-  "@routerProfilesAdded": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@routerProfilesAdded": {"placeholders": {"count": {"type": "int"}}},
   "routerProfilesAddedDescription": "تظهر ملفات الراوتر هنا. ستظل حالة الاتصال غير مؤكدة حتى ينجح اختبار RouterOS API فعلي.",
   "routerUseTls": "استخدام API-SSL (TLS)",
   "routerUseTlsDescription": "تفعيل TLS مع التحقق من الشهادة. يجب أن يقدم الراوتر شهادة موثوقة على هذا الجهاز.",
@@ -58,28 +52,13 @@
   "connectionFailed": "فشل الاتصال",
   "routerConnectionSucceeded": "تم الاتصال بـ {identity} · إصدار RouterOS {version}",
   "routerConnectionFailed": "تعذر الاتصال. تحقق من العنوان والمنفذ وشهادة TLS وبيانات الدخول.",
-  "@routerConnectionSucceeded": {
-    "placeholders": {
-      "identity": {
-        "type": "String"
-      },
-      "version": {
-        "type": "String"
-      }
-    }
-  },
+  "@routerConnectionSucceeded": {"placeholders": {"identity": {"type": "String"}, "version": {"type": "String"}}},
   "liveSystemOverview": "نظرة مباشرة على النظام",
   "selectRouter": "اختر الراوتر",
   "refreshMetrics": "تحديث البيانات المباشرة",
   "refreshingMetrics": "جارٍ قراءة بيانات الراوتر…",
   "lastUpdated": "آخر تحديث {time}",
-  "@lastUpdated": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
+  "@lastUpdated": {"placeholders": {"time": {"type": "String"}}},
   "systemInformation": "معلومات النظام",
   "cpuLoad": "استخدام المعالج",
   "memoryUsage": "استخدام الذاكرة",
@@ -97,13 +76,7 @@
   "refreshInterfaces": "تحديث الواجهات",
   "interfacesSubtitle": "حالة الواجهات وحركة المرور الفعلية للراوتر المحدد، بوضع القراءة فقط.",
   "interfacesCount": "عدد الواجهات: {count}",
-  "@interfacesCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@interfacesCount": {"placeholders": {"count": {"type": "int"}}},
   "noInterfacesFound": "لم يُرجع الراوتر أي واجهات.",
   "running": "تعمل",
   "notRunning": "لا تعمل",
@@ -121,5 +94,28 @@
   "active": "نشط",
   "all": "الكل",
   "ipAddress": "عنوان IP",
-  "callerId": "معرّف الطرف المتصل"
+  "callerId": "معرّف الطرف المتصل",
+  "addSubscriber": "إضافة حساب PPP",
+  "editSubscriber": "تعديل الحساب",
+  "deleteSubscriber": "حذف الحساب",
+  "enableSubscriber": "تفعيل الحساب",
+  "disableSubscriber": "تعطيل الحساب",
+  "subscriberUsername": "اسم المستخدم",
+  "subscriberPassword": "كلمة المرور",
+  "subscriberPasswordHint": "مطلوبة للحساب الجديد؛ اتركها فارغة للإبقاء على كلمة المرور الحالية",
+  "subscriberService": "الخدمة",
+  "subscriberProfile": "الباقة",
+  "subscriberComment": "ملاحظة",
+  "subscriberCallerId": "تقييد معرّف الطرف",
+  "subscriberRemoteAddress": "العنوان البعيد",
+  "subscriberLocalAddress": "العنوان المحلي",
+  "save": "حفظ",
+  "cancel": "إلغاء",
+  "confirmDeleteSubscriber": "هل تريد حذف حساب PPP للمستخدم «{username}» من هذا الراوتر؟ لا يمكن التراجع عن ذلك.",
+  "@confirmDeleteSubscriber": {"placeholders": {"username": {"type": "String"}}},
+  "subscriberMutationFailed": "رفض الراوتر تغيير الحساب. تحقق من الاتصال ثم أعد المحاولة.",
+  "subscriberCreated": "تم إنشاء حساب PPP",
+  "subscriberUpdated": "تم تحديث حساب PPP",
+  "subscriberDeleted": "تم حذف حساب PPP",
+  "subscriberStatusUpdated": "تم تحديث حالة حساب PPP"
 }
