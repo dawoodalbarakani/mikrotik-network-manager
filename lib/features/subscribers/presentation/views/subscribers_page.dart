@@ -34,6 +34,250 @@ class _SubscribersPageState extends State<SubscribersPage> {
     super.dispose();
   }
 
+  Future<void> _createSubscriber() async {
+    final draft = await _showEditor();
+    if (draft == null || !mounted) return;
+    try {
+      await widget.viewModel.create(draft);
+    } catch (error) {
+      if (mounted) _showError(error);
+    }
+  }
+
+  Future<void> _editSubscriber(PppSubscriber subscriber) async {
+    final draft = await _showEditor(subscriber);
+    if (draft == null || !mounted) return;
+    final id = subscriber.id;
+    if (id == null || id.isEmpty) {
+      _showError(StateError('RouterOS did not provide a secret identifier.'));
+      return;
+    }
+    try {
+      await widget.viewModel.update(id, draft);
+    } catch (error) {
+      if (mounted) _showError(error);
+    }
+  }
+
+  Future<void> _toggleSubscriber(PppSubscriber subscriber) async {
+    final id = subscriber.id;
+    if (id == null || id.isEmpty) {
+      _showError(StateError('RouterOS did not provide a secret identifier.'));
+      return;
+    }
+    try {
+      await widget.viewModel.setDisabled(id, !subscriber.isDisabled);
+    } catch (error) {
+      if (mounted) _showError(error);
+    }
+  }
+
+  Future<void> _deleteSubscriber(PppSubscriber subscriber) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_localized(context, 'حذف حساب PPP؟', 'Delete PPP account?')),
+        content: Text(
+          _localized(
+            context,
+            'سيتم حذف الحساب ${subscriber.name} من الراوتر. لا يمكن التراجع عن هذه العملية.',
+            'The account ${subscriber.name} will be removed from the router. This cannot be undone.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_localized(context, 'إلغاء', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(_localized(context, 'حذف', 'Delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final id = subscriber.id;
+    if (id == null || id.isEmpty) {
+      _showError(StateError('RouterOS did not provide a secret identifier.'));
+      return;
+    }
+    try {
+      await widget.viewModel.delete(id);
+    } catch (error) {
+      if (mounted) _showError(error);
+    }
+  }
+
+  Future<PppSubscriberDraft?> _showEditor([
+    PppSubscriber? subscriber,
+  ]) async {
+    final name = TextEditingController(text: subscriber?.name ?? '');
+    final password = TextEditingController();
+    final profile = TextEditingController(text: subscriber?.profile ?? '');
+    final comment = TextEditingController(text: subscriber?.comment ?? '');
+    final callerId = TextEditingController(text: subscriber?.callerId ?? '');
+    final remoteAddress = TextEditingController(
+      text: subscriber?.remoteAddress ?? '',
+    );
+    final localAddress = TextEditingController(
+      text: subscriber?.localAddress ?? '',
+    );
+    const services = ['any', 'pppoe', 'pptp', 'l2tp', 'sstp', 'ovpn', 'async'];
+    var service = services.contains(subscriber?.service)
+        ? subscriber!.service
+        : 'pppoe';
+    var disabled = subscriber?.isDisabled ?? false;
+    try {
+      return await showDialog<PppSubscriberDraft>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: Text(
+              _localized(
+                context,
+                subscriber == null ? 'إضافة مشترك' : 'تعديل المشترك',
+                subscriber == null ? 'Add subscriber' : 'Edit subscriber',
+              ),
+            ),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: name,
+                      decoration: InputDecoration(
+                        labelText: _localized(context, 'اسم المستخدم', 'Username'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: password,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        labelText: _localized(
+                          context,
+                          subscriber == null
+                              ? 'كلمة المرور'
+                              : 'كلمة مرور جديدة (اختياري)',
+                          subscriber == null
+                              ? 'Password'
+                              : 'New password (optional)',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: service,
+                      decoration: InputDecoration(
+                        labelText: _localized(context, 'الخدمة', 'Service'),
+                      ),
+                      items: [
+                        for (final item in services)
+                          DropdownMenuItem(value: item, child: Text(item)),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) setDialogState(() => service = value);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: profile,
+                      decoration: InputDecoration(
+                        labelText: _localized(context, 'الملف الشخصي', 'Profile'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: comment,
+                      decoration: InputDecoration(
+                        labelText: _localized(context, 'ملاحظات', 'Comment'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: callerId,
+                      decoration: const InputDecoration(labelText: 'Caller ID'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: localAddress,
+                      decoration: InputDecoration(
+                        labelText: _localized(context, 'العنوان المحلي', 'Local address'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: remoteAddress,
+                      decoration: InputDecoration(
+                        labelText: _localized(context, 'العنوان البعيد', 'Remote address'),
+                      ),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: disabled,
+                      title: Text(_localized(context, 'معطّل', 'Disabled')),
+                      onChanged: (value) =>
+                          setDialogState(() => disabled = value),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(_localized(context, 'إلغاء', 'Cancel')),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (name.text.trim().isEmpty ||
+                      (subscriber == null && password.text.isEmpty)) {
+                    return;
+                  }
+                  Navigator.pop(
+                    dialogContext,
+                    PppSubscriberDraft(
+                      name: name.text,
+                      service: service,
+                      password: password.text.isEmpty ? null : password.text,
+                      profile: profile.text,
+                      comment: comment.text,
+                      callerId: callerId.text,
+                      localAddress: localAddress.text,
+                      remoteAddress: remoteAddress.text,
+                      isDisabled: disabled,
+                    ),
+                  );
+                },
+                child: Text(_localized(context, 'حفظ', 'Save')),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      name.dispose();
+      password.dispose();
+      profile.dispose();
+      comment.dispose();
+      callerId.dispose();
+      localAddress.dispose();
+      remoteAddress.dispose();
+    }
+  }
+
+  void _showError(Object error) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error.toString())),
+    );
+  }
+
+  String _localized(BuildContext context, String arabic, String english) =>
+      Localizations.localeOf(context).languageCode == 'ar' ? arabic : english;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -60,6 +304,11 @@ class _SubscribersPageState extends State<SubscribersPage> {
           title: l10n.subscribers,
           currentRoute: AppRoutes.subscribers,
           actions: [
+            IconButton(
+              tooltip: _localized(context, 'إضافة مشترك', 'Add subscriber'),
+              onPressed: state.isRefreshing ? null : _createSubscriber,
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+            ),
             IconButton(
               tooltip: l10n.refreshSubscribers,
               onPressed: state.selectedRouter == null || state.isRefreshing
@@ -194,7 +443,12 @@ class _SubscribersPageState extends State<SubscribersPage> {
                         ...visible.map(
                           (subscriber) => Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: _SubscriberCard(subscriber: subscriber),
+                            child: _SubscriberCard(
+                              subscriber: subscriber,
+                              onEdit: () => _editSubscriber(subscriber),
+                              onToggleDisabled: () => _toggleSubscriber(subscriber),
+                              onDelete: () => _deleteSubscriber(subscriber),
+                            ),
                           ),
                         ),
                       if (state.lastUpdated != null)
@@ -287,8 +541,17 @@ class _SummaryTile extends StatelessWidget {
 }
 
 class _SubscriberCard extends StatelessWidget {
-  const _SubscriberCard({required this.subscriber});
+  const _SubscriberCard({
+    required this.subscriber,
+    required this.onEdit,
+    required this.onToggleDisabled,
+    required this.onDelete,
+  });
+
   final PppSubscriber subscriber;
+  final VoidCallback onEdit;
+  final VoidCallback onToggleDisabled;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -349,6 +612,37 @@ class _SubscriberCard extends StatelessWidget {
                     status,
                     style: theme.textTheme.labelMedium?.copyWith(color: color),
                   ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: _localized(context, 'إجراءات الحساب', 'Account actions'),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'edit':
+                        onEdit();
+                      case 'toggle':
+                        onToggleDisabled();
+                      case 'delete':
+                        onDelete();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(_localized(context, 'تعديل', 'Edit')),
+                    ),
+                    PopupMenuItem(
+                      value: 'toggle',
+                      child: Text(
+                        subscriber.isDisabled
+                            ? _localized(context, 'تفعيل', 'Enable')
+                            : _localized(context, 'تعطيل', 'Disable'),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(_localized(context, 'حذف', 'Delete')),
+                    ),
+                  ],
                 ),
               ],
             ),
