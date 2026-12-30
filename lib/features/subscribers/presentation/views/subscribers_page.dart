@@ -349,153 +349,193 @@ Future<PppSubscriberDraft?> _showSubscriberEditor(
   BuildContext context,
   AppLocalizations l10n, {
   PppSubscriber? subscriber,
-}) async {
-  final formKey = GlobalKey<FormState>();
-  final username = TextEditingController(text: subscriber?.name ?? '');
-  final password = TextEditingController();
-  final profile = TextEditingController(text: subscriber?.profile ?? '');
-  final comment = TextEditingController(text: subscriber?.comment ?? '');
-  final callerId = TextEditingController(text: subscriber?.callerId ?? '');
-  final remoteAddress = TextEditingController(
-    text: subscriber?.remoteAddress ?? '',
-  );
-  final localAddress = TextEditingController(
-    text: subscriber?.localAddress ?? '',
-  );
-  var service = subscriber?.service ?? 'pppoe';
+}) => showDialog<PppSubscriberDraft>(
+  context: context,
+  builder: (context) =>
+      _SubscriberEditorDialog(l10n: l10n, subscriber: subscriber),
+);
 
-  final result = await showDialog<PppSubscriberDraft>(
-    context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setDialogState) => AlertDialog(
-        title: Text(
-          subscriber == null ? l10n.addSubscriber : l10n.editSubscriber,
-        ),
-        content: SizedBox(
-          width: 440,
-          child: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: username,
-                    decoration: InputDecoration(
-                      labelText: l10n.subscriberUsername,
-                    ),
-                    textInputAction: TextInputAction.next,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? l10n.fieldRequired
-                        : null,
+class _SubscriberEditorDialog extends StatefulWidget {
+  const _SubscriberEditorDialog({
+    required this.l10n,
+    this.subscriber,
+  });
+
+  final AppLocalizations l10n;
+  final PppSubscriber? subscriber;
+
+  @override
+  State<_SubscriberEditorDialog> createState() =>
+      _SubscriberEditorDialogState();
+}
+
+class _SubscriberEditorDialogState extends State<_SubscriberEditorDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _username;
+  late final TextEditingController _password;
+  late final TextEditingController _profile;
+  late final TextEditingController _comment;
+  late final TextEditingController _callerId;
+  late final TextEditingController _remoteAddress;
+  late final TextEditingController _localAddress;
+  late String _service;
+
+  @override
+  void initState() {
+    super.initState();
+    final subscriber = widget.subscriber;
+    _username = TextEditingController(text: subscriber?.name ?? '');
+    _password = TextEditingController();
+    _profile = TextEditingController(text: subscriber?.profile ?? '');
+    _comment = TextEditingController(text: subscriber?.comment ?? '');
+    _callerId = TextEditingController(text: subscriber?.callerId ?? '');
+    _remoteAddress = TextEditingController(
+      text: subscriber?.remoteAddress ?? '',
+    );
+    _localAddress = TextEditingController(
+      text: subscriber?.localAddress ?? '',
+    );
+    _service = subscriber?.service ?? 'pppoe';
+  }
+
+  @override
+  void dispose() {
+    _username.dispose();
+    _password.dispose();
+    _profile.dispose();
+    _comment.dispose();
+    _callerId.dispose();
+    _remoteAddress.dispose();
+    _localAddress.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    final subscriber = widget.subscriber;
+    Navigator.pop(
+      context,
+      PppSubscriberDraft(
+        name: _username.text.trim(),
+        service: _service,
+        password: _password.text.isEmpty ? null : _password.text,
+        profile: _profile.text,
+        comment: _comment.text,
+        callerId: _callerId.text,
+        remoteAddress: _remoteAddress.text,
+        localAddress: _localAddress.text,
+        isDisabled: subscriber?.isDisabled ?? false,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(
+        widget.subscriber == null ? l10n.addSubscriber : l10n.editSubscriber,
+      ),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _username,
+                  decoration: InputDecoration(
+                    labelText: l10n.subscriberUsername,
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: password,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.subscriberPassword,
-                      helperText: l10n.subscriberPasswordHint,
-                    ),
-                    textInputAction: TextInputAction.next,
-                    validator: (value) =>
-                        subscriber == null && (value == null || value.isEmpty)
-                        ? l10n.fieldRequired
-                        : null,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) =>
+                      value == null || value.trim().isEmpty
+                      ? l10n.fieldRequired
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _password,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: l10n.subscriberPassword,
+                    helperText: l10n.subscriberPasswordHint,
                   ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: service,
-                    decoration: InputDecoration(
-                      labelText: l10n.subscriberService,
-                    ),
-                    items:
-                        const [
-                              'pppoe',
-                              'any',
-                              'pptp',
-                              'l2tp',
-                              'sstp',
-                              'ovpn',
-                              'async',
-                            ]
-                            .map(
-                              (value) => DropdownMenuItem(
-                                value: value,
-                                child: Text(value.toUpperCase()),
-                              ),
-                            )
-                            .toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => service = value);
-                      }
-                    },
+                  textInputAction: TextInputAction.next,
+                  validator: (value) =>
+                      widget.subscriber == null &&
+                          (value == null || value.isEmpty)
+                      ? l10n.fieldRequired
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _service,
+                  decoration: InputDecoration(
+                    labelText: l10n.subscriberService,
                   ),
-                  const SizedBox(height: 12),
-                  _EditorField(
-                    controller: profile,
-                    label: l10n.subscriberProfile,
-                  ),
-                  _EditorField(
-                    controller: comment,
-                    label: l10n.subscriberComment,
-                  ),
-                  _EditorField(
-                    controller: callerId,
-                    label: l10n.subscriberCallerId,
-                  ),
-                  _EditorField(
-                    controller: remoteAddress,
-                    label: l10n.subscriberRemoteAddress,
-                  ),
-                  _EditorField(
-                    controller: localAddress,
-                    label: l10n.subscriberLocalAddress,
-                  ),
-                ],
-              ),
+                  items: const [
+                    'pppoe',
+                    'any',
+                    'pptp',
+                    'l2tp',
+                    'sstp',
+                    'ovpn',
+                    'async',
+                  ]
+                      .map(
+                        (value) => DropdownMenuItem(
+                          value: value,
+                          child: Text(value.toUpperCase()),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _service = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                _EditorField(
+                  controller: _profile,
+                  label: l10n.subscriberProfile,
+                ),
+                _EditorField(
+                  controller: _comment,
+                  label: l10n.subscriberComment,
+                ),
+                _EditorField(
+                  controller: _callerId,
+                  label: l10n.subscriberCallerId,
+                ),
+                _EditorField(
+                  controller: _remoteAddress,
+                  label: l10n.subscriberRemoteAddress,
+                ),
+                _EditorField(
+                  controller: _localAddress,
+                  label: l10n.subscriberLocalAddress,
+                ),
+              ],
             ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-              Navigator.pop(
-                dialogContext,
-                PppSubscriberDraft(
-                  name: username.text.trim(),
-                  service: service,
-                  password: password.text.isEmpty ? null : password.text,
-                  profile: profile.text,
-                  comment: comment.text,
-                  callerId: callerId.text,
-                  remoteAddress: remoteAddress.text,
-                  localAddress: localAddress.text,
-                  isDisabled: subscriber?.isDisabled ?? false,
-                ),
-              );
-            },
-            child: Text(l10n.save),
-          ),
-        ],
       ),
-    ),
-  );
-
-  username.dispose();
-  password.dispose();
-  profile.dispose();
-  comment.dispose();
-  callerId.dispose();
-  remoteAddress.dispose();
-  localAddress.dispose();
-  return result;
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: _save,
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
 }
 
 class _EditorField extends StatelessWidget {
