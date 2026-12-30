@@ -434,9 +434,18 @@ Future<PppSubscriberDraft?> _showSubscriberEditor(
                     },
                   ),
                   const SizedBox(height: 12),
-                  _EditorField(controller: profile, label: l10n.subscriberProfile),
-                  _EditorField(controller: comment, label: l10n.subscriberComment),
-                  _EditorField(controller: callerId, label: l10n.subscriberCallerId),
+                  _EditorField(
+                    controller: profile,
+                    label: l10n.subscriberProfile,
+                  ),
+                  _EditorField(
+                    controller: comment,
+                    label: l10n.subscriberComment,
+                  ),
+                  _EditorField(
+                    controller: callerId,
+                    label: l10n.subscriberCallerId,
+                  ),
                   _EditorField(
                     controller: remoteAddress,
                     label: l10n.subscriberRemoteAddress,
