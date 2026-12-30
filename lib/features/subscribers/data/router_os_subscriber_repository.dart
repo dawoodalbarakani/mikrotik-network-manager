@@ -10,30 +10,33 @@ class RouterOsSubscriberRepository implements SubscriberRepository {
   final RouterOsApiClient _client;
   final RouterCredentialStore _credentialStore;
 
-  @override
-  Future<List<PppSubscriber>> fetch(RouterProfile router) async {
+  Future<RouterOsV6Session> _connect(RouterProfile router) async {
     final routerId = router.id;
     if (routerId == null) {
-      throw StateError('The router must be saved before reading subscribers.');
+      throw StateError('The router must be saved before managing subscribers.');
     }
     final password = await _credentialStore.readPassword(routerId: routerId);
     if (password == null) {
       throw StateError('Router credentials are missing from secure storage.');
     }
-
-    final session = await _client.connect(
+    return _client.connect(
       host: router.address,
       port: router.apiPort,
       username: router.username,
       password: password,
       useTls: router.useTls,
     );
+  }
+
+  @override
+  Future<List<PppSubscriber>> fetch(RouterProfile router) async {
+    final session = await _connect(router);
     try {
       final secrets = await session.execute(
         '/ppp/secret/print',
         arguments: const {
           '.proplist':
-              'name,service,profile,disabled,comment,caller-id,remote-address,local-address',
+              '.id,name,service,profile,disabled,comment,caller-id,remote-address,local-address',
         },
       );
       final active = await session.execute(
@@ -64,6 +67,7 @@ class RouterOsSubscriberRepository implements SubscriberRepository {
         if (name == null || name.isEmpty) continue;
         subscribers.add(
           PppSubscriber(
+            id: record['.id'],
             name: name,
             service: record['service'] ?? 'any',
             profile: record['profile'],
@@ -79,6 +83,115 @@ class RouterOsSubscriberRepository implements SubscriberRepository {
       return List.unmodifiable(subscribers);
     } finally {
       await session.close();
+    }
+  }
+
+  @override
+  Future<void> create(RouterProfile router, PppSubscriberDraft draft) async {
+    final name = draft.name.trim();
+    final password = draft.password;
+    if (name.isEmpty || password == null || password.isEmpty) {
+      throw ArgumentError('A username and password are required.');
+    }
+    final session = await _connect(router);
+    try {
+      await session.execute(
+        '/ppp/secret/add',
+        arguments: _draftArguments(draft, includePassword: true),
+      );
+    } finally {
+      await session.close();
+    }
+  }
+
+  @override
+  Future<void> update(
+    RouterProfile router, {
+    required String id,
+    required PppSubscriberDraft draft,
+  }) async {
+    _validateId(id);
+    if (draft.name.trim().isEmpty) {
+      throw ArgumentError('A username is required.');
+    }
+    final session = await _connect(router);
+    try {
+      await session.execute(
+        '/ppp/secret/set',
+        arguments: {
+          '.id': id,
+          ..._draftArguments(draft, includePassword: false),
+        },
+      );
+    } finally {
+      await session.close();
+    }
+  }
+
+  @override
+  Future<void> setDisabled(
+    RouterProfile router, {
+    required String id,
+    required bool disabled,
+  }) async {
+    _validateId(id);
+    final session = await _connect(router);
+    try {
+      await session.execute(
+        '/ppp/secret/set',
+        arguments: {'.id': id, 'disabled': disabled ? 'yes' : 'no'},
+      );
+    } finally {
+      await session.close();
+    }
+  }
+
+  @override
+  Future<void> delete(RouterProfile router, {required String id}) async {
+    _validateId(id);
+    final session = await _connect(router);
+    try {
+      await session.execute(
+        '/ppp/secret/remove',
+        arguments: {'.id': id},
+      );
+    } finally {
+      await session.close();
+    }
+  }
+
+  Map<String, String> _draftArguments(
+    PppSubscriberDraft draft, {
+    required bool includePassword,
+  }) {
+    final arguments = <String, String>{
+      'name': draft.name.trim(),
+      'service': draft.service,
+      'disabled': draft.isDisabled ? 'yes' : 'no',
+    };
+    void addOptional(String key, String? value) {
+      final normalized = value?.trim();
+      if (normalized != null && normalized.isNotEmpty) {
+        arguments[key] = normalized;
+      }
+    }
+
+    addOptional('profile', draft.profile);
+    addOptional('comment', draft.comment);
+    addOptional('caller-id', draft.callerId);
+    addOptional('remote-address', draft.remoteAddress);
+    addOptional('local-address', draft.localAddress);
+    if (includePassword) {
+      arguments['password'] = draft.password!;
+    } else if (draft.password?.isNotEmpty == true) {
+      arguments['password'] = draft.password!;
+    }
+    return arguments;
+  }
+
+  void _validateId(String id) {
+    if (id.trim().isEmpty) {
+      throw ArgumentError('A RouterOS internal subscriber ID is required.');
     }
   }
 }
