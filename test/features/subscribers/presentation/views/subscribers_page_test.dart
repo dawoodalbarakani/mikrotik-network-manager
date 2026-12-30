@@ -66,4 +66,24 @@ class _Subscribers implements SubscriberRepository {
       ],
     ),
   ];
+
+  @override
+  Future<void> create(RouterProfile router, PppSubscriberDraft draft) async {}
+
+  @override
+  Future<void> update(
+    RouterProfile router,
+    String id,
+    PppSubscriberDraft draft,
+  ) async {}
+
+  @override
+  Future<void> setDisabled(
+    RouterProfile router,
+    String id,
+    bool disabled,
+  ) async {}
+
+  @override
+  Future<void> delete(RouterProfile router, String id) async {}
 }
