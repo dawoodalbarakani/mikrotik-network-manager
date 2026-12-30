@@ -8,12 +8,8 @@ void main() {
   final v6Password = Platform.environment['ROUTEROS_V6_PASSWORD'];
   final v7Username = Platform.environment['ROUTEROS_V7_USERNAME'];
   final v7Password = Platform.environment['ROUTEROS_V7_PASSWORD'];
-  final v6Port = int.tryParse(
-    Platform.environment['ROUTEROS_V6_PORT'] ?? '',
-  );
-  final v7Port = int.tryParse(
-    Platform.environment['ROUTEROS_V7_PORT'] ?? '',
-  );
+  final v6Port = int.tryParse(Platform.environment['ROUTEROS_V6_PORT'] ?? '');
+  final v7Port = int.tryParse(Platform.environment['ROUTEROS_V7_PORT'] ?? '');
 
   test(
     'connects to the live RouterOS v6 test router',
@@ -28,7 +24,8 @@ void main() {
       expect(info.version.split('.').first, '6');
       expect(info.identity, isNotEmpty);
     },
-    skip: v6Username == null ||
+    skip:
+        v6Username == null ||
         v6Username.isEmpty ||
         v6Password == null ||
         v6Password.isEmpty ||
@@ -48,7 +45,8 @@ void main() {
       expect(info.version.split('.').first, '7');
       expect(info.identity, isNotEmpty);
     },
-    skip: v7Username == null ||
+    skip:
+        v7Username == null ||
         v7Username.isEmpty ||
         v7Password == null ||
         v7Password.isEmpty ||
