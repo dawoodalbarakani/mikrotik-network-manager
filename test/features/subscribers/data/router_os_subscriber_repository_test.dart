@@ -75,7 +75,9 @@ void main() {
     },
   );
 
-  test('creates a PPP secret with its password in the API request only', () async {
+  test(
+    'creates a PPP secret with its password in the API request only',
+    () async {
     await _withPeer(
       (peer) async {
         await peer.readSentence();
@@ -110,7 +112,9 @@ void main() {
     );
   });
 
-  test('updates a PPP secret by internal ID and omits an unchanged password', () async {
+  test(
+    'updates a PPP secret by internal ID and omits an unchanged password',
+    () async {
     await _withPeer(
       (peer) async {
         await peer.readSentence();
