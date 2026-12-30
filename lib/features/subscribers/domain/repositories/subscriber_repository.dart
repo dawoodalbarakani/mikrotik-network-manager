@@ -7,16 +7,12 @@ abstract interface class SubscriberRepository {
   Future<void> create(RouterProfile router, PppSubscriberDraft draft);
 
   Future<void> update(
-    RouterProfile router, {
-    required String id,
-    required PppSubscriberDraft draft,
-  });
+    RouterProfile router,
+    String id,
+    PppSubscriberDraft draft,
+  );
 
-  Future<void> setDisabled(
-    RouterProfile router, {
-    required String id,
-    required bool disabled,
-  });
+  Future<void> setDisabled(RouterProfile router, String id, bool disabled);
 
-  Future<void> delete(RouterProfile router, {required String id});
+  Future<void> delete(RouterProfile router, String id);
 }
