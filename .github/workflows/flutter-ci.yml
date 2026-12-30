@@ -29,6 +29,10 @@ jobs:
         run: dart format --output=show lib/features/subscribers/data/router_os_subscriber_repository.dart
       - run: flutter analyze
       - run: flutter test
+      - name: Verify public RouterOS TLS endpoints
+        run: |
+          timeout 12 openssl s_client -connect v6.momken.com:18728 -servername v6.momken.com -CAfile test/fixtures/routeros-lab-ca.crt -verify_return_error -verify_hostname v6.momken.com -brief </dev/null
+          timeout 12 openssl s_client -connect v7.momken.com:18729 -servername v7.momken.com -CAfile test/fixtures/routeros-lab-ca.crt -verify_return_error -verify_hostname v7.momken.com -brief </dev/null
       - name: Trust RouterOS lab CA for live smoke tests
         if: ${{ vars.ROUTEROS_LIVE_TESTS == 'true' }}
         run: |
