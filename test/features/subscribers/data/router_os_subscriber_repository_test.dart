@@ -113,7 +113,6 @@ void main() {
       );
     },
   );
-  ;
 
   test(
     'updates a PPP secret by internal ID and omits an unchanged password',
@@ -152,7 +151,6 @@ void main() {
       );
     },
   );
-  ;
 
   test('enables a PPP secret using its internal ID', () async {
     await _withPeer(
